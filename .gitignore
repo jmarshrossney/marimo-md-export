@@ -2,6 +2,9 @@ __pycache__/
 .envrc
 site/
 __marimo__/
+!examples/__marimo__/
+examples/__marimo__/*
+!examples/__marimo__/session/
 *.html
 .coverage
 

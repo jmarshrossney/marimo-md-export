@@ -22,8 +22,8 @@ def _(mo):
 
     This notebook serves as a proof of principle for `marimo-md-export`.
 
-    You can view the original notebook at [`examples/notebook.py`](https://github.com/jmarshrossney/marimo-md-export/examples/notebook.py).
-    The command used to convert it to a docs page is the `just docs` command in [`justfile`](https://github.com/jmarshrossney/marimo-md-export/justfile).
+    You can view the original notebook at [`examples/notebook.py`](https://github.com/jmarshrossney/marimo-md-export/blob/main/examples/notebook.py).
+    The command used to convert it to a docs page is the `just docs` command in [`justfile`](https://github.com/jmarshrossney/marimo-md-export/blob/main/justfile).
     """)
     return
 
@@ -514,6 +514,27 @@ def _(mo):
 def _():
     # @suppress
     print("This is just for debugging - no need to include in the docs!")
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md("""
+    ## Open in molab badge
+
+    The badge below opens this notebook in [molab](https://molab.marimo.io/) (Marimo's version of Google Colab).
+
+    [![Open in molab](https://marimo.io/molab-shield.svg)](https://molab.marimo.io/github/jmarshrossney/marimo-md-export/blob/main/examples/notebook.py)
+    
+    This is acheived with the following markdown, inside a `mo.md()` cell.
+
+    ```markdown
+    [![Open in molab](https://marimo.io/molab-shield.svg)](https://molab.marimo.io/github/<owner>/<repo>/blob/<branch>/<path/to/notebook.py>)
+    ```
+
+    For molab to show outputs, you also need to commit the session snapshot that `marimo export session notebook.py` writes to `__marimo__/session/`.
+    Append `/wasm` to the URL for a WebAssembly preview.
+    """)
     return
 
 
