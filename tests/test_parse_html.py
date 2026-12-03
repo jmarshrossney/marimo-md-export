@@ -74,25 +74,6 @@ def _figure_cell(code: str) -> dict:
     }
 
 
-def _table_cell(code: str, rows: list[dict], columns: list[str]) -> dict:
-    field_types_json = json.dumps([[col, ["string", "str"]] for col in columns])
-    # NaN in table data needs to be a literal (not valid JSON)
-    data_inner = json.dumps(rows).replace('"__NaN__"', "NaN")
-    data_data = json.dumps(data_inner)  # double-encode as JSON string
-    marimo_table = (
-        f"<marimo-ui-element>"
-        f"<marimo-table data-data='{_marimo_attr(data_data)}' "
-        f"data-field-types='{_marimo_attr(field_types_json)}'>"
-        f"</marimo-table></marimo-ui-element>"
-    )
-    return {
-        "code_hash": _md5(code.strip()),
-        "id": "bbb",
-        "console": [],
-        "outputs": [{"type": "data", "data": {"text/html": marimo_table}}],
-    }
-
-
 def _text_cell(code: str, text: str) -> dict:
     return {
         "code_hash": _md5(code.strip()),
@@ -160,17 +141,6 @@ def test_figure_extraction_dict_mimebundle():
     out = results[_md5(code.strip())]
     assert out.output_type == "figure"
     assert _PNG_DATA in out.raw_html
-
-
-def test_table_extraction():
-    code = "df"
-    rows = [{"col": "a"}, {"col": "b"}]
-    html = _make_html([_table_cell(code, rows, ["col"])])
-    results = extract_outputs(html)
-    assert len(results) == 1
-    out = results[_md5(code.strip())]
-    assert out.output_type == "table"
-    assert "<table" in out.raw_html
 
 
 def test_text_extraction():
@@ -431,82 +401,6 @@ def test_csv_output():
     assert "<pre><code>" in out.raw_html
 
 
-def test_table_data_json_decode_error():
-    code = "df"
-    # Invalid JSON in data-data
-    marimo_table = (
-        "<marimo-ui-element>"
-        "<marimo-table data-data='invalid json' data-field-types='[]'>"
-        "</marimo-table></marimo-ui-element>"
-    )
-    cell = {
-        "code_hash": _md5(code.strip()),
-        "id": "ggg",
-        "console": [],
-        "outputs": [{"type": "data", "data": {"text/html": marimo_table}}],
-    }
-    html = _make_html([cell])
-    results = extract_outputs(html)
-    # Should fall back to original HTML
-    assert len(results) == 1
-
-
-def test_field_types_json_decode_error():
-    code = "df"
-    rows = [{"col": "a"}]
-    data_inner = json.dumps(rows).replace('"__NaN__"', "NaN")
-    data_data = json.dumps(data_inner)
-    # Invalid field types JSON - should fall back to rows[0].keys()
-    marimo_table = (
-        f"<marimo-ui-element>"
-        f"<marimo-table data-data='{_marimo_attr(data_data)}' "
-        f"data-field-types='invalid'>"
-        f"</marimo-table></marimo-ui-element>"
-    )
-    cell = {
-        "code_hash": _md5(code.strip()),
-        "id": "hhh",
-        "console": [],
-        "outputs": [{"type": "data", "data": {"text/html": marimo_table}}],
-    }
-    html = _make_html([cell])
-    results = extract_outputs(html)
-    assert len(results) == 1
-    out = results[_md5(code.strip())]
-    assert out.output_type == "table"
-    # When field-types fails, it falls back to rows[0].keys() and builds HTML table
-    assert "<table" in out.raw_html
-
-
-def test_nan_in_string_value_not_replaced():
-    code = "df"
-    # A string column value "NaN handling" should NOT have its NaN replaced
-    # with null — only bare NaN tokens (word boundaries) should be replaced.
-    # Build data-data manually: use NaN as bare values where appropriate
-    data_inner = '[{"col": "NaN handling"}, {"col": NaN}]'
-    data_data = json.dumps(data_inner)
-    field_types = _marimo_attr('[["col", ["string", "str"]]]')
-    marimo_table = (
-        f"<marimo-ui-element>"
-        f"<marimo-table data-data='{_marimo_attr(data_data)}' "
-        f"data-field-types='{field_types}'>"
-        f"</marimo-table></marimo-ui-element>"
-    )
-    cell = {
-        "code_hash": _md5(code.strip()),
-        "id": "kkk",
-        "console": [],
-        "outputs": [{"type": "data", "data": {"text/html": marimo_table}}],
-    }
-    html = _make_html([cell])
-    results = extract_outputs(html)
-    assert len(results) == 1
-    out = results[_md5(code.strip())]
-    assert out.output_type == "table"
-    # "NaN handling" should be preserved, not turned into "null handling"
-    assert "NaN handling" in out.raw_html
-
-
 def test_marimo_mimebundle_json_decode_error():
     code = "fig"
     # Invalid JSON in marimo mimebundle
@@ -614,14 +508,6 @@ def test_cell_id_extracted():
     assert len(results) == 1
     out = list(results.values())[0]
     assert out.cell_id == "aaa"
-
-
-def test_table_html_from_marimo_table_no_marimo_table():
-    from marimo_md_export.parse_html import _table_html_from_marimo_table
-
-    # HTML that doesn't contain <marimo-table> element
-    result = _table_html_from_marimo_table("<div>not a table</div>")
-    assert result == "<div>not a table</div>"
 
 
 def test_json_dict_extraction():
@@ -1241,3 +1127,24 @@ def test_error_traceback_strips_html():
     assert "Traceback (most recent call last)" in out.raw_html
     assert "ValueError" in out.raw_html
     assert "bad" in out.raw_html
+
+
+def test_ui_table_repr_rendered_as_text():
+    """Under MARIMO_NO_JS, mo.ui.table of a list of dicts degrades to str() of
+    the list. Payload captured from marimo 0.26."""
+    code = "mo.ui.table(rows)"
+    payload = "[{'name': \"OS's share\", 'note': 'a & b, 4 < 5', 'n': 1}]"
+    html = _make_html([_data_cell(code, "text/html", payload)])
+    out = extract_outputs(html)[_md5(code)]
+    assert out.output_type == "text"
+    assert out.raw_html == f"<pre>{escape(payload)}</pre>"
+
+
+def test_plain_table_classified_as_table():
+    code = "df"
+    payload = '<table border="1" class="dataframe"><thead><tr><th>a</th></tr>'
+    payload += "</thead><tbody><tr><td>1</td></tr></tbody></table>"
+    html = _make_html([_data_cell(code, "text/html", payload)])
+    out = extract_outputs(html)[_md5(code)]
+    assert out.output_type == "table"
+    assert out.raw_html == payload
