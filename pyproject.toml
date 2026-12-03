@@ -48,7 +48,7 @@ dev = [
     {include-group = "test"},
 ]
 docs = [
-    "mkdocs-typer2>=0.4.1",
+    "mkdocs-typer2>=0.4.2",
     "zensical>=0.0.37",
 ]
 examples = [
@@ -85,3 +85,7 @@ select = ["E4", "E7", "E9", "F"]
 
 [tool.uv]
 exclude-newer = "1 week"
+# NOTE: review on or after 2026-12-07 and remove once mkdocs-typer2 0.4.2 is past
+# the cooldown. 0.4.2 (released 2026-11-30) fixes the CLI reference page for
+# typer >= 0.29, which dropped TyperOption.type.
+exclude-newer-package = { mkdocs-typer2 = "2026-12-01T00:00:00Z" }
