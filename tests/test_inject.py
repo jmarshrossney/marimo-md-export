@@ -469,3 +469,49 @@ def test_table_to_gfm_keeps_all_blank_headers():
         "<tbody><tr><td>1</td><td>2</td></tr></tbody></table>"
     )
     assert _table_to_gfm(html) == "|  |  |\n| --- | --- |\n| 1 | 2 |"
+
+
+# Captured from marimo 0.26 / pandas 3.1 with MARIMO_NO_JS=true, for
+# pd.DataFrame({"a": [1.5, 2.5, 3.5], "b": [10, 20, 30]}, index=...).
+_DF_NAMED_INDEX = (
+    '<table border="1" class="dataframe"><thead><tr style="text-align: right;">'
+    "<th></th><th>a</th><th>b</th></tr><tr><th>site</th><th></th><th></th></tr>"
+    "</thead><tbody><tr><th>x</th><td>1.5</td><td>10</td></tr><tr><th>y</th>"
+    "<td>2.5</td><td>20</td></tr><tr><th>z</th><td>3.5</td><td>30</td></tr>"
+    "</tbody></table>"
+)
+_DF_UNNAMED_INDEX = (
+    '<table border="1" class="dataframe"><thead><tr style="text-align: right;">'
+    "<th></th><th>a</th><th>b</th></tr></thead><tbody><tr><th>x</th><td>1.5</td>"
+    "<td>10</td></tr><tr><th>y</th><td>2.5</td><td>20</td></tr><tr><th>z</th>"
+    "<td>3.5</td><td>30</td></tr></tbody></table>"
+)
+_DF_RANGE_INDEX = (
+    '<table border="1" class="dataframe"><thead><tr style="text-align: right;">'
+    "<th></th><th>site</th><th>a</th><th>b</th></tr></thead><tbody><tr><th>0</th>"
+    "<td>x</td><td>1.5</td><td>10</td></tr><tr><th>1</th><td>y</td><td>2.5</td>"
+    "<td>20</td></tr><tr><th>2</th><td>z</td><td>3.5</td><td>30</td></tr>"
+    "</tbody></table>"
+)
+_DF_EXPECTED = (
+    "| site | a | b |\n| --- | --- | --- |\n"
+    "| x | 1.5 | 10 |\n| y | 2.5 | 20 |\n| z | 3.5 | 30 |"
+)
+
+
+def test_table_to_gfm_named_index_becomes_column():
+    from marimo_md_export.inject import _table_to_gfm
+
+    assert _table_to_gfm(_DF_NAMED_INDEX) == _DF_EXPECTED
+
+
+def test_table_to_gfm_unnamed_index_labels_kept():
+    from marimo_md_export.inject import _table_to_gfm
+
+    assert _table_to_gfm(_DF_UNNAMED_INDEX) == _DF_EXPECTED.replace("site", "")
+
+
+def test_table_to_gfm_range_index_dropped():
+    from marimo_md_export.inject import _table_to_gfm
+
+    assert _table_to_gfm(_DF_RANGE_INDEX) == _DF_EXPECTED
