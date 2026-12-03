@@ -77,6 +77,17 @@ def _html_to_plain_text(html_str: str) -> str:
     return unescape(text)
 
 
+def _html_block(html: str) -> str:
+    """Wrap multi-line passthrough HTML in a <div> so markdown keeps it whole.
+
+    Python-Markdown treats a multi-line fragment whose root is not a block
+    element (an <svg>, say) as paragraph text, splitting it at comments and
+    wrapping the pieces in <p>, which breaks an SVG out of its namespace. A
+    <div> root makes the whole fragment one raw-HTML block.
+    """
+    return f"<div>\n{html}\n</div>" if "\n" in html else html
+
+
 def _format_error(output: dict) -> str:
     """Format an error output as plain text in a <pre> block.
 
@@ -176,7 +187,8 @@ def _classify_and_build(
        which is what ``mo.ui.table`` of non-DataFrame data degrades to under
        ``MARIMO_NO_JS``, escaped inside ``<pre>`` (type ``text``); a
        ``<table>``, labelled ``table`` so ``inject`` can turn it into GFM; or
-       anything else, passed through verbatim (type ``html``).
+       anything else, passed through verbatim, inside a ``<div>`` if it spans
+       several lines (type ``html``).
     8. ``text/plain`` → escaped inside ``<pre>``, with repr quotes stripped as
        above. Type ``text``.
     9. A known-unrenderable type (vega, vega-lite, jupyter widgets,
@@ -208,7 +220,7 @@ def _classify_and_build(
                         f'<img src="{escape(val, quote=True)}" alt="{escape(mime_key.split("/")[1], quote=True)}">',
                     )
                 if mime_key == "text/html":
-                    return "html", val
+                    return "html", _html_block(val)
                 if mime_key == "text/plain" and val.strip():
                     return (
                         "text",
@@ -311,7 +323,7 @@ def _classify_and_build(
             return "text", f"<pre>{escape(decoded)}</pre>"
         if "<table" in decoded:
             return "table", html_val
-        return "html", html_val
+        return "html", _html_block(html_val)
 
     plain = data.get("text/plain", "")
     if plain and plain.strip():
