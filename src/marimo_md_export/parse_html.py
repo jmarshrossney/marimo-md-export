@@ -24,18 +24,24 @@
 #   text/latex                          — LaTeX math (wrapped in $$ delimiters)
 #   text/csv                            — CSV data (rendered as code block)
 #   text/html                           — raw markup; under MARIMO_NO_JS a table is a
-#                                         plain <table> or, for non-DataFrame data, a repr
+#                                         plain <table> or, for non-DataFrame data, a repr;
+#                                         a plotly figure is <marimo-plotly data-figure=...>
 #   text/markdown                       — rendered markdown (text/html output from mo.md)
 #   text/plain                          — plain text
 #   Unsupported types (vega, jupyter widgets, etc.) produce a placeholder comment.
 
 import ast
+import base64
 import json
 import pprint
 import re
+from collections.abc import Iterator
+from contextlib import contextmanager
 from html import escape, unescape
+from typing import Any
 from urllib.parse import quote as _url_quote
 
+from bs4 import BeautifulSoup
 
 from .models import ExtractedOutput
 
@@ -86,6 +92,57 @@ def _html_block(html: str) -> str:
     <div> root makes the whole fragment one raw-HTML block.
     """
     return f"<div>\n{html}\n</div>" if "\n" in html else html
+
+
+def _render_plotly(html: str) -> tuple[str, str]:
+    """Rasterise a ``<marimo-plotly>`` figure to a PNG ``<img>``.
+
+    ``data-figure`` is the figure's full JSON, so kaleido can render it from
+    the export alone. Needs the ``plotly`` extra; without it, or if rendering
+    fails (e.g. no Chrome), returns a placeholder comment instead.
+    """
+    try:
+        import kaleido
+    except ImportError:
+        return (
+            "unsupported",
+            "<!-- unsupported output type: plotly "
+            "(install marimo-md-export[plotly] to render it) -->",
+        )
+    elem = BeautifulSoup(html, "lxml").find("marimo-plotly")
+    try:
+        fig = json.loads(str(elem and elem.get("data-figure")))
+        png = kaleido.calc_fig_sync(fig, opts={"format": "png"})
+    except Exception as e:
+        return "unsupported", f"<!-- plotly figure not rendered: {type(e).__name__} -->"
+    src = "data:image/png;base64," + base64.b64encode(png).decode("ascii")
+    return "figure", f'<img src="{src}" alt="png">'
+
+
+@contextmanager
+def _kaleido_server(needed: bool) -> Iterator[None]:
+    """Hold one headless browser open across every plotly figure in an export.
+
+    kaleido otherwise starts and stops Chrome for each figure, ~2s apiece.
+    ``start_sync_server`` hangs if there is no browser, so a one-off render
+    goes first: it raises cleanly instead, and figures then fall back to
+    placeholders one at a time.
+    """
+    started = False
+    if needed:
+        try:
+            import kaleido
+
+            kaleido.calc_fig_sync({"data": []}, opts={"format": "png"})
+            kaleido.start_sync_server(silence_warnings=True)
+            started = True
+        except Exception:
+            pass
+    try:
+        yield
+    finally:
+        if started:
+            kaleido.stop_sync_server(silence_warnings=True)  # pyright: ignore[reportPossiblyUnboundVariable]
 
 
 def _format_error(output: dict) -> str:
@@ -180,12 +237,13 @@ def _classify_and_build(
        ``mo.md()`` cell emits its source here, so taking it ahead of
        ``text/html`` keeps it from being wrapped in ``<pre>``. Type
        ``markdown``.
-    7. ``text/html`` → one of four shapes, decided by inspecting the payload:
+    7. ``text/html`` → one of five shapes, decided by inspecting the payload:
        a ``<pre>`` wrapper, which marimo uses for a plain value and whose
        content is a Python repr, so the quotes are stripped and the content
-       re-escaped (type ``text``); a bare list or dict repr with no markup,
-       which is what ``mo.ui.table`` of non-DataFrame data degrades to under
-       ``MARIMO_NO_JS``, escaped inside ``<pre>`` (type ``text``); a
+       re-escaped (type ``text``); a ``<marimo-plotly>`` figure, rasterised
+       by ``_render_plotly`` (type ``figure``); a bare list or dict repr with
+       no markup, which is what ``mo.ui.table`` of non-DataFrame data degrades
+       to under ``MARIMO_NO_JS``, escaped inside ``<pre>`` (type ``text``); a
        ``<table>``, labelled ``table`` so ``inject`` can turn it into GFM; or
        anything else, passed through verbatim, inside a ``<div>`` if it spans
        several lines (type ``html``).
@@ -319,6 +377,8 @@ def _classify_and_build(
                 "text",
                 f"<pre>{escape(content)}</pre>",
             )
+        if decoded.startswith("<marimo-plotly"):
+            return _render_plotly(html_val)
         if decoded.startswith(("[", "{")) and not _TAG_RE.search(decoded):
             return "text", f"<pre>{escape(decoded)}</pre>"
         if "<table" in decoded:
@@ -378,6 +438,11 @@ def extract_outputs(
     except json.JSONDecodeError:
         return {}
 
+    with _kaleido_server("<marimo-plotly" in cells_raw):
+        return _collect_outputs(cells)
+
+
+def _collect_outputs(cells: list[Any]) -> dict[str, ExtractedOutput]:
     results: dict[str, ExtractedOutput] = {}
 
     for cell in cells:

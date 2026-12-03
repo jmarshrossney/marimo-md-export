@@ -8,6 +8,7 @@ that is easy to get wrong.
 
 import hashlib
 import json
+import sys
 
 import pytest
 from html import escape
@@ -1191,3 +1192,67 @@ def test_single_line_html_not_wrapped():
     payload = '<div class="xr-wrap"><span>x</span></div>'
     html = _make_html([_data_cell(code, "text/html", payload)])
     assert extract_outputs(html)[_md5(code)].raw_html == payload
+
+
+# go.Figure(go.Bar(x=["a", "b"], y=[1, 2], name="O'Brien <&>"),
+# layout={"template": "none"}), as marimo 0.26 stores it under MARIMO_NO_JS.
+_PLOTLY_HTML = (
+    "<marimo-plotly data-figure='{&quot;data&quot;:&#91;{&quot;name&quot;:&quot;"
+    "O&#x27;Brien &#92;u003c&amp;&#92;u003e&quot;,&quot;x&quot;:&#91;&quot;a&quot;"
+    ",&quot;b&quot;&#93;,&quot;y&quot;:&#91;1,2&#93;,&quot;type&quot;:&quot;bar"
+    "&quot;}&#93;,&quot;layout&quot;:{&quot;template&quot;:{&quot;data&quot;:{"
+    "&quot;scatter&quot;:&#91;{&quot;type&quot;:&quot;scatter&quot;}&#93;}},"
+    "&quot;dragmode&quot;:&quot;zoom&quot;}}' data-config='{}'></marimo-plotly>"
+)
+
+
+def test_plotly_without_extra_gives_placeholder(monkeypatch):
+    monkeypatch.setitem(sys.modules, "kaleido", None)
+    code = "fig"
+    html = _make_html([_data_cell(code, "text/html", _PLOTLY_HTML)])
+    out = extract_outputs(html)[_md5(code)]
+    assert out.output_type == "unsupported"
+    assert "marimo-md-export[plotly]" in out.raw_html
+
+
+def test_plotly_render_failure_gives_placeholder(monkeypatch):
+    kaleido = pytest.importorskip("kaleido")
+
+    def _fail(*args, **kwargs):
+        raise RuntimeError("no browser")
+
+    monkeypatch.setattr(kaleido, "calc_fig_sync", _fail)
+    code = "fig"
+    html = _make_html([_data_cell(code, "text/html", _PLOTLY_HTML)])
+    out = extract_outputs(html)[_md5(code)]
+    assert out.raw_html == "<!-- plotly figure not rendered: RuntimeError -->"
+
+
+def test_plotly_figure_rendered_as_png(monkeypatch):
+    """The figure JSON reaches kaleido decoded; the result is a PNG <img>."""
+    kaleido = pytest.importorskip("kaleido")
+    seen = []
+
+    def _fake(fig, opts):
+        seen.append(fig)
+        return b"\x89PNG fake"
+
+    monkeypatch.setattr(kaleido, "calc_fig_sync", _fake)
+    monkeypatch.setattr(kaleido, "start_sync_server", lambda **kw: None)
+    monkeypatch.setattr(kaleido, "stop_sync_server", lambda **kw: None)
+    code = "fig"
+    html = _make_html([_data_cell(code, "text/html", _PLOTLY_HTML)])
+    out = extract_outputs(html)[_md5(code)]
+    assert out.output_type == "figure"
+    assert out.raw_html == '<img src="data:image/png;base64,iVBORyBmYWtl" alt="png">'
+    assert seen[-1]["data"][0]["name"] == "O'Brien <&>"
+
+
+def test_plotly_renders_with_kaleido():
+    pytest.importorskip("kaleido")
+    code = "fig"
+    html = _make_html([_data_cell(code, "text/html", _PLOTLY_HTML)])
+    out = extract_outputs(html)[_md5(code)]
+    if "ChromeNotFoundError" in out.raw_html:
+        pytest.skip("kaleido needs Chrome")
+    assert out.raw_html.startswith('<img src="data:image/png;base64,iVBORw0KGgo')

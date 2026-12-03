@@ -42,6 +42,17 @@ Install and add to your `pyproject.toml`:
 
     Then manually add `marimo-md-export` to `pyproject.toml`.
 
+### Plotly figures
+
+Plotly figures are rasterised to PNG with [kaleido](https://github.com/plotly/Kaleido), which is an optional extra because it drives a headless Chrome:
+
+```sh
+uv add "marimo-md-export[plotly]"
+```
+
+Chrome must be installed; if it is not, run `kaleido_get_chrome`.
+Without the extra, each plotly figure is replaced by a placeholder comment.
+
 ## Usage
 
 ### Write your notebook
