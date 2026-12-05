@@ -15,6 +15,10 @@ _SCRIPT_BLOCK_RE = re.compile(
 )
 
 
+class CellErrorsError(RuntimeError):
+    """Raised when the export succeeded but one or more cells raised."""
+
+
 def _run_with_visible_output(
     cmd: list[str], *, env: dict[str, str], timeout: int | None
 ) -> subprocess.CompletedProcess[str]:
@@ -49,7 +53,14 @@ def export_html(
     extra_args: list[str] | None = None,
     sandbox: bool = False,
     timeout: int | None = 120,
+    allow_errors: bool = False,
 ) -> bytes:
+    """Run ``marimo export html`` on *notebook* and return the HTML.
+
+    marimo exits 1 but still writes the file when a cell raises. That raises
+    ``CellErrorsError`` unless *allow_errors* is set; any other failure raises
+    ``RuntimeError``.
+    """
     with tempfile.NamedTemporaryFile(suffix=".html", delete=False) as f:
         tmp = Path(f.name)
     try:
@@ -91,6 +102,8 @@ def export_html(
         html = tmp.read_bytes()
         if result.returncode == 1 and not html:
             raise RuntimeError(f"marimo export html failed:\n{result.stderr}")
+        if result.returncode == 1 and not allow_errors:
+            raise CellErrorsError("one or more cells raised an exception")
         return html
     finally:
         tmp.unlink(missing_ok=True)
@@ -133,7 +146,8 @@ def read_script_config(source: str) -> dict:
     script block, or an empty dict if there is none.
 
     Raises ``ValueError`` if the block is not valid TOML, or if the table, its
-    ``frontmatter`` sub-table or its ``output`` key has the wrong type.
+    ``frontmatter`` sub-table, its ``output`` key or its ``allow-errors`` key
+    has the wrong type.
     """
     match = next(
         (m for m in _SCRIPT_BLOCK_RE.finditer(source) if m["type"] == "script"), None
@@ -155,6 +169,8 @@ def read_script_config(source: str) -> dict:
         raise ValueError("[tool.marimo-md-export.frontmatter] must be a table")
     if not isinstance(config.get("output", ""), str):
         raise ValueError("[tool.marimo-md-export] output must be a string")
+    if not isinstance(config.get("allow-errors", False), bool):
+        raise ValueError("[tool.marimo-md-export] allow-errors must be a boolean")
     return config
 
 

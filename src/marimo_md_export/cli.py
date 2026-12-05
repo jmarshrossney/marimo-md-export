@@ -3,7 +3,13 @@ from pathlib import Path
 import typer
 from rich.console import Console
 
-from .export import export_html, export_md, read_script_config, rewrite_frontmatter
+from .export import (
+    CellErrorsError,
+    export_html,
+    export_md,
+    read_script_config,
+    rewrite_frontmatter,
+)
 from .figures import externalize_figures
 from .inject import (
     _PRE_STYLE_SCROLL,
@@ -90,6 +96,15 @@ def main(
         help="Maximum seconds to wait for each marimo export subprocess "
         "(default: no timeout).",
     ),
+    allow_errors: bool | None = typer.Option(
+        None,
+        "--allow-errors/--no-allow-errors",
+        show_default=False,
+        help="Write the page even if cells raise, with their tracebacks as "
+        "outputs. Otherwise a cell that raises fails the export. Defaults to "
+        "tool.marimo-md-export.allow-errors in the notebook's script block, "
+        "else false.",
+    ),
     overflow: str = typer.Option(
         "wrap",
         "--overflow",
@@ -120,6 +135,9 @@ def main(
             )
             raise typer.Exit(2)
         output = Path(config["output"])
+    allow = (
+        allow_errors if allow_errors is not None else config.get("allow-errors", False)
+    )
 
     extra = marimo_args.split() if marimo_args.strip() else []
     timeout_val: int | None = timeout or None
@@ -142,7 +160,22 @@ def main(
         typer.echo(f"Exporting HTML: {notebook}")
 
     try:
-        html = export_html(notebook, extra, sandbox=sandbox, timeout=timeout_val)
+        html = export_html(
+            notebook,
+            extra,
+            sandbox=sandbox,
+            timeout=timeout_val,
+            allow_errors=allow,
+        )
+    except CellErrorsError:
+        typer.echo(
+            "One or more cells raised an exception, so nothing was written. "
+            "Pass --allow-errors, or set allow-errors = true under "
+            "[tool.marimo-md-export] in the notebook's script block, to export "
+            "it anyway.",
+            err=True,
+        )
+        raise typer.Exit(1)
     except RuntimeError as exc:
         typer.echo(f"marimo export html failed:\n{exc}", err=True)
         raise typer.Exit(1)
