@@ -27,9 +27,14 @@ typecheck:
 
 # Build the documentation using Zensical.
 docs:
-  # Session snapshot for the molab preview; `-` because the example raises on purpose.
-  -marimo export session examples/notebook.py
+  # Also rewrites the example's session snapshot: commit that only with a change to the notebook.
   # Writes docs/example.md, the path the notebook declares in its script block.
   marimo-md-export examples/notebook.py
   # --clean or else cli changes won't trigger a rebuild
   zensical build --clean
+
+# Fail if the example's session snapshot, which the molab badge reads, is stale.
+check-snapshot:
+  # An up-to-date snapshot is skipped, so a diff means it was stale. `-` because the example raises on purpose.
+  -marimo export session --no-sandbox examples/notebook.py
+  git diff --exit-code examples/__marimo__/session/
