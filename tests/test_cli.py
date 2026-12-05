@@ -355,3 +355,70 @@ def test_no_manage_script_metadata(tmp_path):
     assert result.exit_code == 0, result.output
     assert "No solution found" not in result.stderr
     assert "hello" in output.read_text()
+
+
+def _notebook_with_config(tmp_path: Path, *toml_lines: str) -> Path:
+    notebook = tmp_path / "nb" / "test.py"
+    notebook.parent.mkdir()
+    body = "".join(f"# {line}".rstrip() + "\n" for line in toml_lines)
+    notebook.write_text(f"# /// script\n{body}# ///\nx = 1\n")
+    return notebook
+
+
+def _invoke_stubbed(args: list[str], md: str = "```python {.marimo}\nfig\n```"):
+    with patch("marimo_md_export.cli.export_md", return_value=md):
+        with patch("marimo_md_export.cli.export_html", return_value=b"<html></html>"):
+            with patch("marimo_md_export.cli.extract_outputs", return_value={}):
+                with patch(
+                    "marimo_md_export.cli.inject_outputs", return_value=(md, [])
+                ):
+                    return runner.invoke(app, args)
+
+
+def test_output_from_script_block_resolves_against_cwd(tmp_path, monkeypatch):
+    notebook = _notebook_with_config(
+        tmp_path, "[tool.marimo-md-export]", 'output = "docs/page.md"'
+    )
+    monkeypatch.chdir(tmp_path)
+    result = _invoke_stubbed([str(notebook)])
+    assert result.exit_code == 0, result.output
+    assert (tmp_path / "docs" / "page.md").is_file()
+    assert (tmp_path / "docs" / "page_assets" / "notebook.html").is_file()
+
+
+def test_output_argument_overrides_script_block(tmp_path, monkeypatch):
+    notebook = _notebook_with_config(
+        tmp_path, "[tool.marimo-md-export]", 'output = "docs/page.md"'
+    )
+    monkeypatch.chdir(tmp_path)
+    result = _invoke_stubbed([str(notebook), "other.md"])
+    assert result.exit_code == 0, result.output
+    assert (tmp_path / "other.md").is_file()
+    assert not (tmp_path / "docs").exists()
+
+
+def test_missing_output_errors(tmp_path):
+    notebook = _notebook_with_config(tmp_path)
+    result = _invoke_stubbed([str(notebook)])
+    assert result.exit_code == 2
+    assert "set `output` under [tool.marimo-md-export]" in result.stderr
+
+
+def test_invalid_script_block_errors_before_export(tmp_path):
+    notebook = _notebook_with_config(tmp_path, "[tool.marimo-md-export")
+    with patch("marimo_md_export.cli.export_md") as export_md:
+        result = runner.invoke(app, [str(notebook), str(tmp_path / "out.md")])
+    assert result.exit_code == 1
+    assert "Invalid TOML" in result.stderr
+    export_md.assert_not_called()
+
+
+def test_frontmatter_from_script_block(tmp_path):
+    notebook = _notebook_with_config(
+        tmp_path, "[tool.marimo-md-export.frontmatter]", 'icon = "x"'
+    )
+    output = tmp_path / "out.md"
+    md = "---\ntitle: Test\nheader: ignored\n---\nBody\n"
+    result = _invoke_stubbed([str(notebook), str(output)], md=md)
+    assert result.exit_code == 0, result.output
+    assert output.read_text() == "---\ntitle: Test\nicon: x\n---\nBody\n"

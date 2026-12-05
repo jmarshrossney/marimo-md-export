@@ -9,6 +9,7 @@ import pytest
 from marimo_md_export.export import (
     export_html,
     export_md,
+    read_script_config,
     rewrite_frontmatter,
     _run_with_visible_output,
 )
@@ -171,56 +172,100 @@ header: |-
   # dependencies = [
   #     "marimo",
   # ]
-{extra}  # ///
+  # ///
 ---
 
 # Example notebook
 """
 
 
-class TestFrontmatterFromScriptBlock:
-    def _md(self, *toml_lines: str) -> str:
-        extra = "".join(f"  # {line}".rstrip() + "\n" for line in toml_lines)
-        return _MARIMO_FRONTMATTER.format(extra=extra)
-
-    def test_without_table_only_strips_header(self):
-        assert rewrite_frontmatter(self._md()) == (
+class TestMergeFrontmatter:
+    def test_without_extra_only_strips_header(self):
+        assert rewrite_frontmatter(_MARIMO_FRONTMATTER) == (
             "---\ntitle: Example notebook\nmarimo-version: 0.26.0\n---\n"
             "\n# Example notebook\n"
         )
 
-    def test_merges_table_after_marimo_keys(self):
-        md = self._md(
-            "",
-            "[tool.marimo-md-export.frontmatter]",
-            'icon = "lucide/square-terminal"',
-            'hide = ["toc"]',
-        )
-        assert rewrite_frontmatter(md) == (
+    def test_merges_extra_after_marimo_keys(self):
+        extra = {"icon": "lucide/square-terminal", "hide": ["toc"]}
+        assert rewrite_frontmatter(_MARIMO_FRONTMATTER, extra) == (
             "---\ntitle: Example notebook\nmarimo-version: 0.26.0\n"
             "icon: lucide/square-terminal\nhide:\n- toc\n---\n"
             "\n# Example notebook\n"
         )
 
-    def test_table_overrides_marimo_keys(self):
-        md = self._md(
-            "[tool.marimo-md-export.frontmatter]", 'title = "Quickstart: command line"'
-        )
-        result = rewrite_frontmatter(md)
+    def test_extra_overrides_marimo_keys(self):
+        extra = {"title": "Quickstart: command line"}
+        result = rewrite_frontmatter(_MARIMO_FRONTMATTER, extra)
         assert "title: 'Quickstart: command line'\n" in result
         assert "Example notebook\n---" not in result
 
+    def test_merges_extra_without_header_key(self):
+        md = "---\ntitle: Test\n---\nBody"
+        assert rewrite_frontmatter(md, {"icon": "x"}) == (
+            "---\ntitle: Test\nicon: x\n---\nBody"
+        )
+
+
+_NOTEBOOK_HEAD = """\
+# /// script
+# requires-python = ">=3.12"
+# dependencies = [
+#     "marimo",
+# ]
+{extra}# ///
+
+import marimo
+"""
+
+
+class TestReadScriptConfig:
+    def _source(self, *toml_lines: str) -> str:
+        extra = "".join(f"# {line}".rstrip() + "\n" for line in toml_lines)
+        return _NOTEBOOK_HEAD.format(extra=extra)
+
+    def test_no_script_block(self):
+        assert read_script_config("import marimo\n") == {}
+
+    def test_no_table(self):
+        assert read_script_config(self._source()) == {}
+
+    def test_reads_output_and_frontmatter(self):
+        source = self._source(
+            "",
+            "[tool.marimo-md-export]",
+            'output = "docs/recipes/pipeline-101.md"',
+            "",
+            "[tool.marimo-md-export.frontmatter]",
+            'hide = ["toc"]',
+        )
+        assert read_script_config(source) == {
+            "output": "docs/recipes/pipeline-101.md",
+            "frontmatter": {"hide": ["toc"]},
+        }
+
     def test_ignores_other_tool_tables(self):
-        md = self._md("[tool.other]", 'icon = "x"')
-        assert "icon" not in rewrite_frontmatter(md)
+        assert read_script_config(self._source("[tool.other]", 'output = "x"')) == {}
+
+    def test_ignores_other_block_types(self):
+        source = "# /// other\n# [tool.marimo-md-export]\n# output = 'x'\n# ///\n"
+        assert read_script_config(source) == {}
 
     def test_invalid_toml_raises(self):
         with pytest.raises(ValueError, match="Invalid TOML"):
-            rewrite_frontmatter(self._md("[tool.marimo-md-export.frontmatter"))
+            read_script_config(self._source("[tool.marimo-md-export"))
 
     def test_non_table_raises(self):
-        with pytest.raises(ValueError, match="must be a table"):
-            rewrite_frontmatter(self._md('tool.marimo-md-export.frontmatter = "x"'))
+        with pytest.raises(ValueError, match=r"\[tool.marimo-md-export\] must be"):
+            read_script_config(self._source('tool.marimo-md-export = "x"'))
+
+    def test_non_table_frontmatter_raises(self):
+        with pytest.raises(ValueError, match="frontmatter\\] must be a table"):
+            read_script_config(self._source('tool.marimo-md-export.frontmatter = "x"'))
+
+    def test_non_string_output_raises(self):
+        with pytest.raises(ValueError, match="output must be a string"):
+            read_script_config(self._source("tool.marimo-md-export.output = 1"))
 
 
 def test_export_html_sets_no_js_env():

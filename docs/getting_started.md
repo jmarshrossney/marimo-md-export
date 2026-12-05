@@ -75,7 +75,8 @@ The cell's code block still appears in the markdown.
 ### Run the export
 
 `marimo-md-export` is a CLI tool.
-There are two required path-like arguments: the `.py` marimo notebook and the output path.
+It takes two path-like arguments: the `.py` marimo notebook and the output path.
+The output path can be left out if the notebook declares one (see [Output path](#output-path)).
 
 ```sh
 marimo-md-export notebook.py output.md
@@ -103,10 +104,31 @@ docs:
 
 This runs `marimo-md-export` to produce a markdown page (with cell outputs injected) and its assets directory, then builds the site.
 
+### Output path
+
+A notebook can declare where its page goes, with `output` in a `[tool.marimo-md-export]` table in its [PEP 723](https://peps.python.org/pep-0723/) script block:
+
+```python
+# /// script
+# requires-python = ">=3.13"
+# dependencies = ["marimo"]
+#
+# [tool.marimo-md-export]
+# output = "docs/recipes/pipeline-101.md"
+# ///
+```
+
+Then `marimo-md-export recipes/pipeline_101/demo.py` writes `docs/recipes/pipeline-101.md`.
+This keeps where a page appears in the docs independent of where its notebook lives, and lets a build script export every notebook with the same command.
+
+- The path is resolved against the working directory, exactly as if it had been passed on the command line.
+- An output path passed on the command line takes precedence.
+- If neither is given, the command fails with an error.
+
 ## Front matter
 
 The exported page starts with the YAML front matter that `marimo export md` writes, such as `title` (from `app_title`) and `marimo-version`.
-To add more, for example an `icon`, `description`, `tags` or `hide: [toc]` for mkdocs-material or zensical, put a `[tool.marimo-md-export.frontmatter]` table in the notebook's [PEP 723](https://peps.python.org/pep-0723/) script block:
+To add more, for example an `icon`, `description`, `tags` or `hide: [toc]` for mkdocs-material or zensical, put a `[tool.marimo-md-export.frontmatter]` table in the notebook's PEP 723 script block:
 
 ```python
 # /// script
