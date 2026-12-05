@@ -98,11 +98,12 @@ For example, this project uses the following [just](https://github.com/casey/jus
 
 ```just
 docs:
-  marimo-md-export examples/notebook.py docs/example.md
+  marimo-md-export examples/notebook.py
   zensical build
 ```
 
 This runs `marimo-md-export` to produce a markdown page (with cell outputs injected) and its assets directory, then builds the site.
+The page is written to `docs/example.md`, the path the example notebook declares in its script block (see [Output path](#output-path)).
 
 ### Output path
 

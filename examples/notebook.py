@@ -8,6 +8,9 @@
 #     "graphviz",
 # ]
 #
+# [tool.marimo-md-export]
+# output = "docs/example.md"
+#
 # [tool.marimo-md-export.frontmatter]
 # description = "A proof of principle for marimo-md-export."
 # ///
