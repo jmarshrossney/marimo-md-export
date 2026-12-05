@@ -16,10 +16,11 @@
 # [tool.marimo-md-export.frontmatter]
 # description = "A proof of principle for marimo-md-export."
 # ///
+# ruff: noqa: B018, E501, F841, RUF001, RUF003, RUF100
 
 import marimo
 
-__generated_with = "0.23.5"
+__generated_with = "0.26.0"
 app = marimo.App(app_title="Example notebook")
 
 
@@ -31,18 +32,18 @@ def _(mo):
     This notebook serves as a proof of principle for `marimo-md-export`.
 
     You can view the original notebook at [`examples/notebook.py`](https://github.com/jmarshrossney/marimo-md-export/blob/main/examples/notebook.py).
-    The command used to convert it to a docs page is the `just docs` command in [`justfile`](https://github.com/jmarshrossney/marimo-md-export/blob/main/justfile).
+    It is converted to this page by `just docs-notebooks`, which runs `marimo-md-export` through [`dev/notebooks.py`](https://github.com/jmarshrossney/marimo-md-export/blob/main/dev/notebooks.py).
     """)
-    return
 
 
 @app.cell
 def _():
+    import sys
+
     import marimo as mo
     import matplotlib.pyplot as plt
     import numpy as np
     import pandas as pd
-    import sys
 
     return mo, np, pd, plt, sys
 
@@ -55,7 +56,6 @@ def _(mo):
     By default, figures are written to the output's assets directory as image files.
     Pass `--self-contained` to embed them directly in the markdown as base64 data URIs.
     """)
-    return
 
 
 @app.cell
@@ -75,7 +75,6 @@ def _(mo):
     mo.md("""
     ## Tables
     """)
-    return
 
 
 @app.cell
@@ -92,7 +91,6 @@ def _(np, pd, x):
         }
     )
     df
-    return
 
 
 @app.cell(hide_code=True)
@@ -100,7 +98,6 @@ def _(mo):
     mo.md("""
     ## Console output
     """)
-    return
 
 
 @app.cell
@@ -108,7 +105,6 @@ def _(np, x):
     print(f"Number of points: {len(x)}")
     print(f"x range: [{x[0]:.4f}, {x[-1]:.4f}]")
     print(f"Mean of sin(x): {np.mean(np.sin(x)):.6f}")
-    return
 
 
 @app.cell(hide_code=True)
@@ -120,13 +116,11 @@ def _(mo):
     ` as actual
     newlines in the exported markdown.
     """)
-    return
 
 
 @app.cell
 def _():
     "Line one\nLine two\nLine three"
-    return
 
 
 @app.cell(hide_code=True)
@@ -139,7 +133,6 @@ def _(mo):
     is styled as markdown (bold, italics, headers) rather than preformatted
     text.
     """)
-    return
 
 
 @app.cell
@@ -150,7 +143,6 @@ def _(mo, np):
         f"True π:   **{np.pi:.10f}**  \n"
         f"Error:    {abs(pi_hat - np.pi):.2e}"
     )
-    return
 
 
 @app.cell(hide_code=True)
@@ -169,7 +161,6 @@ def _(mo):
 
     becomes
     """)
-    return
 
 
 @app.cell(hide_code=True)
@@ -179,7 +170,6 @@ def _(mo, x):
     n_points = {len(x)}
     ```
     """)
-    return
 
 
 @app.cell(hide_code=True)
@@ -189,7 +179,6 @@ def _(mo):
     Note that LaTeX braces must be doubled inside an f-string, since a single
     `{...}` is interpolation syntax.
     """)
-    return
 
 
 @app.cell
@@ -202,7 +191,6 @@ def _(mo, x):
       = \cos({x.min():.0f}) - \cos({x.max():.0f})
     $$
     """)
-    return
 
 
 @app.cell(hide_code=True)
@@ -213,19 +201,16 @@ def _(mo):
     Returning a dict or list from a cell produces a Python-style formatted output
     using `pprint`.
     """)
-    return
 
 
 @app.cell
 def _():
     {"name": "damped sinusoid", "amplitude": 1.0, "decay_rate": 0.167}
-    return
 
 
 @app.cell
 def _(x):
     [round(float(xi), 4) for xi in x[:5]]
-    return
 
 
 @app.cell
@@ -248,7 +233,6 @@ def _():
         },
         "tags": ["oscillation", "damping", "physics"],
     }
-    return
 
 
 @app.cell(hide_code=True)
@@ -258,13 +242,11 @@ def _(mo):
 
     Cells that raise exceptions produce error output with traceback.
     """)
-    return
 
 
 @app.cell
 def _():
     raise ValueError("This cell demonstrates error output handling")
-    return
 
 
 @app.cell(hide_code=True)
@@ -272,13 +254,11 @@ def _(mo):
     mo.md("""
     Output written to `sys.stderr` is captured separately from stdout.
     """)
-    return
 
 
 @app.cell
 def _(sys, x):
     sys.stderr.write(f"Warning: computing over {len(x)} points\n")
-    return
 
 
 @app.cell(hide_code=True)
@@ -288,7 +268,6 @@ def _(mo):
 
     Inline SVG rendered via `mo.Html`.
     """)
-    return
 
 
 @app.cell
@@ -297,7 +276,6 @@ def _(mo):
     <rect x="5" y="5" width="190" height="90" fill="#4a9eff" rx="10"/>
     <text x="100" y="55" text-anchor="middle" fill="white" font-size="14">SVG Image</text>
     </svg>""")
-    return
 
 
 @app.cell(hide_code=True)
@@ -308,7 +286,6 @@ def _(mo):
     Graphs created with the `graphviz` package render as SVG and display
     correctly in the exported markdown.
     """)
-    return
 
 
 @app.cell
@@ -321,7 +298,6 @@ def _():
     dot.node("C", "End")
     dot.edges(["AB", "BC"])
     dot
-    return
 
 
 @app.cell(hide_code=True)
@@ -333,7 +309,6 @@ def _(mo):
     markdown and render on platforms with mermaid support (GitHub, MkDocs with
     pymdownx, etc.).
     """)
-    return
 
 
 @app.cell
@@ -353,7 +328,6 @@ def _(mo):
         B --> C[End]
     ```
     """)
-    return
 
 
 @app.cell(hide_code=True)
@@ -365,7 +339,6 @@ def _(mo):
     converted to MkDocs/Zensical-compatible `!!! type "title"` format during
     export.
     """)
-    return
 
 
 @app.cell
@@ -396,7 +369,6 @@ def _(mo):
     Admonitions without a title also work — the title is simply omitted.
     ///
     """)
-    return
 
 
 @app.cell(hide_code=True)
@@ -413,7 +385,6 @@ def _(mo):
     renderer, but the markdown source is no longer readable on its own — so
     prefer a bare `mo.md()` call where you can.
     """)
-    return
 
 
 @app.cell
@@ -426,7 +397,6 @@ def _(mo):
         justify="start",
         gap=2,
     )
-    return
 
 
 @app.cell(hide_code=True)
@@ -436,14 +406,12 @@ def _(mo):
 
     A cell with both console output and an expression result.
     """)
-    return
 
 
 @app.cell
 def _(np, x):
     print(f"Computing statistics for {len(x)} points...")
     np.mean(np.sin(x))
-    return
 
 
 @app.cell(hide_code=True)
@@ -453,7 +421,6 @@ def _(mo):
 
     This cell produces output with very long lines to demonstrate overflow wrapping.
     """)
-    return
 
 
 @app.cell
@@ -461,7 +428,6 @@ def _():
     print(
         "A very long line that exceeds the typical container width, stretching well beyond what fits on a single line. In this case the text should scroll, not wrap! "
     )
-    return
 
 
 @app.cell(hide_code=True)
@@ -474,7 +440,6 @@ def _(mo):
 
     Add `# @scroll` to a cell to force horizontal scrolling for its output, regardless of the global `--overflow` setting.
     """)
-    return
 
 
 @app.cell
@@ -483,7 +448,6 @@ def _():
     print(
         "A very long line that exceeds the typical container width, stretching well beyond what fits on a single line. In this case the text should scroll, not wrap! "
     )
-    return
 
 
 @app.cell(hide_code=True)
@@ -495,7 +459,6 @@ def _(mo):
 
     The cell below is annotated with `hide_code=True`, so only its output — a figure — appears:
     """)
-    return
 
 
 @app.cell(hide_code=True)
@@ -505,7 +468,6 @@ def _(np, plt, x):
     _ax.set_xlabel("x")
     _ax.set_title(r"$\cos(x)$")
     _fig
-    return
 
 
 @app.cell(hide_code=True)
@@ -515,14 +477,12 @@ def _(mo):
 
     Adding `# @suppress` to a cell prevents its **output** from appearing in the exported markdown. The cell itself will still appear.
     """)
-    return
 
 
 @app.cell
 def _():
     # @suppress
     print("This is just for debugging - no need to include in the docs!")
-    return
 
 
 @app.cell(hide_code=True)
@@ -533,7 +493,7 @@ def _(mo):
     The badge below opens this notebook in [molab](https://molab.marimo.io/) (Marimo's version of Google Colab).
 
     [![Open in molab](https://marimo.io/molab-shield.svg)](https://molab.marimo.io/github/jmarshrossney/marimo-md-export/blob/main/examples/notebook.py)
-    
+
     This is acheived with the following markdown, inside a `mo.md()` cell.
 
     ```markdown
@@ -543,7 +503,6 @@ def _(mo):
     For molab to show outputs, you also need to commit the session snapshot that `marimo export session notebook.py` writes to `__marimo__/session/`.
     Append `/wasm` to the URL for a WebAssembly preview.
     """)
-    return
 
 
 if __name__ == "__main__":
