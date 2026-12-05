@@ -15,6 +15,7 @@ jobs:
       - run: uv sync --group dev --locked
       - run: uv run just lint-check
       - run: uv run just typecheck
+      - run: uv run just check-snapshot
 
   test:
     runs-on: ubuntu-latest
