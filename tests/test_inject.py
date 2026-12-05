@@ -93,7 +93,7 @@ def test_table_falls_back_to_html():
         "<tbody><tr><td>a</td><td>b</td></tr></tbody></table>"
     )
     outputs = {cells[0].source_hash: _table_output("aaa", merged_table)}
-    result, warnings = _inject(md, outputs)
+    result, _warnings = _inject(md, outputs)
     assert "<table" in result
 
 
@@ -106,7 +106,7 @@ def test_table_falls_back_to_html_on_uneven_rows():
         "<tbody><tr><td>1</td></tr></tbody></table>"
     )
     outputs = {cells[0].source_hash: _table_output("aaa", uneven_table)}
-    result, warnings = _inject(md, outputs)
+    result, _warnings = _inject(md, outputs)
     assert "<table" in result
 
 
@@ -266,7 +266,7 @@ def test_error_output_rendered_as_pre():
         cell_id="err1",
     )
     outputs = {cells[0].source_hash: error_output}
-    result, warnings = _inject(md, outputs)
+    result, _warnings = _inject(md, outputs)
     assert '<pre style="' in result
     assert "ZeroDivisionError" in result
     assert '<div class="error">' not in result
@@ -284,7 +284,7 @@ def test_stderr_injected_after_stdout():
         stderr_html='<pre class="stderr">err\n</pre>',
     )
     outputs = {cells[0].source_hash: output}
-    result, warnings = _inject(md, outputs)
+    result, _warnings = _inject(md, outputs)
     assert _PRE_STYLE_WRAP in result
     assert '<pre class="stderr" style="' in result
     assert result.index("out\n") < result.index("err\n")

@@ -1,14 +1,32 @@
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import NamedTuple
+from unittest.mock import patch
 
 import pytest
 from typer.testing import CliRunner
-from unittest.mock import patch
 
 from marimo_md_export import __version__
 from marimo_md_export.cli import app
 
 runner = CliRunner()
+
+
+@contextmanager
+def _stubbed(md: str, injected: str | None = None) -> Iterator[None]:
+    """Stub out both marimo exports, and inject *injected* (default *md*)."""
+    with (
+        patch("marimo_md_export.cli.export_md", return_value=md),
+        patch("marimo_md_export.cli.export_html", return_value=b"<html></html>"),
+        patch("marimo_md_export.cli.extract_outputs", return_value={}),
+        patch(
+            "marimo_md_export.cli.inject_outputs",
+            return_value=(md if injected is None else injected, []),
+        ),
+    ):
+        yield
+
 
 _PNG_DATA = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
 
@@ -70,11 +88,13 @@ def test_export_html_failure(tmp_path):
     notebook.write_text("x = 1")
     output = tmp_path / "output.md"
     md = "```python {.marimo}\nfig\n```"
-    with patch("marimo_md_export.cli.export_md", return_value=md):
-        with patch(
+    with (
+        patch("marimo_md_export.cli.export_md", return_value=md),
+        patch(
             "marimo_md_export.cli.export_html", side_effect=RuntimeError("html failed")
-        ):
-            result = runner.invoke(app, [str(notebook), str(output)])
+        ),
+    ):
+        result = runner.invoke(app, [str(notebook), str(output)])
     assert result.exit_code == 1
     assert "marimo export html failed:" in result.stderr
     assert "html failed" in result.stderr
@@ -85,14 +105,8 @@ def test_keep_html_default_writes_notebook_html(tmp_path):
     notebook.write_text("x = 1")
     output = tmp_path / "output.md"
     md = "```python {.marimo}\nfig\n```"
-    with patch("marimo_md_export.cli.export_md", return_value=md):
-        with patch("marimo_md_export.cli.export_html", return_value=b"<html></html>"):
-            with patch("marimo_md_export.cli.extract_outputs", return_value={}):
-                with patch(
-                    "marimo_md_export.cli.inject_outputs",
-                    return_value=(md, []),
-                ):
-                    result = runner.invoke(app, [str(notebook), str(output)])
+    with _stubbed(md):
+        result = runner.invoke(app, [str(notebook), str(output)])
     assert result.exit_code == 0, result.output
     html_path = tmp_path / "output_assets" / "notebook.html"
     assert html_path.is_file()
@@ -104,16 +118,8 @@ def test_no_keep_html_discards_html(tmp_path):
     notebook.write_text("x = 1")
     output = tmp_path / "output.md"
     md = "```python {.marimo}\nfig\n```"
-    with patch("marimo_md_export.cli.export_md", return_value=md):
-        with patch("marimo_md_export.cli.export_html", return_value=b"<html></html>"):
-            with patch("marimo_md_export.cli.extract_outputs", return_value={}):
-                with patch(
-                    "marimo_md_export.cli.inject_outputs",
-                    return_value=(md, []),
-                ):
-                    result = runner.invoke(
-                        app, [str(notebook), str(output), "--no-keep-html"]
-                    )
+    with _stubbed(md):
+        result = runner.invoke(app, [str(notebook), str(output), "--no-keep-html"])
     assert result.exit_code == 0, result.output
     assert (tmp_path / "output_assets").is_dir()
     assert not (tmp_path / "output_assets" / "notebook.html").exists()
@@ -124,14 +130,8 @@ def test_verbose_flag(tmp_path):
     notebook.write_text("x = 1")
     output = tmp_path / "output.md"
     md = "```python {.marimo}\nfig\n```"
-    with patch("marimo_md_export.cli.export_md", return_value=md):
-        with patch("marimo_md_export.cli.export_html", return_value=b"<html></html>"):
-            with patch("marimo_md_export.cli.extract_outputs", return_value={}):
-                with patch(
-                    "marimo_md_export.cli.inject_outputs",
-                    return_value=(md, []),
-                ):
-                    result = runner.invoke(app, [str(notebook), str(output), "-v"])
+    with _stubbed(md):
+        result = runner.invoke(app, [str(notebook), str(output), "-v"])
     assert "Exporting markdown:" in result.output
     assert "Found 1 cell(s), 0 suppressed" in result.output
     assert "Exporting HTML:" in result.output
@@ -144,17 +144,11 @@ def test_overflow_scroll(tmp_path):
     notebook.write_text("x = 1")
     output = tmp_path / "output.md"
     md = "```python {.marimo}\nfig\n```"
-    with patch("marimo_md_export.cli.export_md", return_value=md):
-        with patch("marimo_md_export.cli.export_html", return_value=b"<html></html>"):
-            with patch("marimo_md_export.cli.extract_outputs", return_value={}):
-                with patch(
-                    "marimo_md_export.cli.inject_outputs",
-                    return_value=(md, []),
-                ):
-                    result = runner.invoke(
-                        app,
-                        [str(notebook), str(output), "--overflow", "scroll"],
-                    )
+    with _stubbed(md):
+        result = runner.invoke(
+            app,
+            [str(notebook), str(output), "--overflow", "scroll"],
+        )
     assert result.exit_code == 0
 
 
@@ -163,12 +157,14 @@ def test_overflow_invalid(tmp_path):
     notebook.write_text("x = 1")
     output = tmp_path / "output.md"
     md = "```python {.marimo}\nfig\n```"
-    with patch("marimo_md_export.cli.export_md", return_value=md):
-        with patch("marimo_md_export.cli.export_html", return_value=b"<html></html>"):
-            result = runner.invoke(
-                app,
-                [str(notebook), str(output), "--overflow", "invalid"],
-            )
+    with (
+        patch("marimo_md_export.cli.export_md", return_value=md),
+        patch("marimo_md_export.cli.export_html", return_value=b"<html></html>"),
+    ):
+        result = runner.invoke(
+            app,
+            [str(notebook), str(output), "--overflow", "invalid"],
+        )
     assert result.exit_code == 2
     assert (
         "Invalid overflow value" in result.output
@@ -190,17 +186,11 @@ def test_default_externalizes_figures(tmp_path):
     output = tmp_path / "output.md"
     md = "```python {.marimo}\nfig\n```"
     injected = md + '\n\n<img src="' + _PNG_DATA + '" alt="png">\n'
-    with patch("marimo_md_export.cli.export_md", return_value=md):
-        with patch("marimo_md_export.cli.export_html", return_value=b"<html></html>"):
-            with patch("marimo_md_export.cli.extract_outputs", return_value={}):
-                with patch(
-                    "marimo_md_export.cli.inject_outputs",
-                    return_value=(injected, []),
-                ):
-                    result = runner.invoke(
-                        app,
-                        [str(notebook), str(output), "-v"],
-                    )
+    with _stubbed(md, injected=injected):
+        result = runner.invoke(
+            app,
+            [str(notebook), str(output), "-v"],
+        )
     assert result.exit_code == 0, result.output
     assert "Wrote 1 figure(s)" in result.output
 
@@ -217,16 +207,8 @@ def test_self_contained_keeps_embedding(tmp_path):
     output = tmp_path / "output.md"
     md = "```python {.marimo}\nfig\n```"
     injected = md + '\n\n<img src="' + _PNG_DATA + '" alt="png">\n'
-    with patch("marimo_md_export.cli.export_md", return_value=md):
-        with patch("marimo_md_export.cli.export_html", return_value=b"<html></html>"):
-            with patch("marimo_md_export.cli.extract_outputs", return_value={}):
-                with patch(
-                    "marimo_md_export.cli.inject_outputs",
-                    return_value=(injected, []),
-                ):
-                    result = runner.invoke(
-                        app, [str(notebook), str(output), "--self-contained"]
-                    )
+    with _stubbed(md, injected=injected):
+        result = runner.invoke(app, [str(notebook), str(output), "--self-contained"])
     assert result.exit_code == 0, result.output
     assert "data:image/png;base64," in output.read_text()
     assert (tmp_path / "output_assets" / "notebook.html").is_file()
@@ -239,22 +221,16 @@ def test_no_keep_html_self_contained_no_assets_dir(tmp_path):
     output = tmp_path / "output.md"
     md = "```python {.marimo}\nfig\n```"
     injected = md + '\n\n<img src="' + _PNG_DATA + '" alt="png">\n'
-    with patch("marimo_md_export.cli.export_md", return_value=md):
-        with patch("marimo_md_export.cli.export_html", return_value=b"<html></html>"):
-            with patch("marimo_md_export.cli.extract_outputs", return_value={}):
-                with patch(
-                    "marimo_md_export.cli.inject_outputs",
-                    return_value=(injected, []),
-                ):
-                    result = runner.invoke(
-                        app,
-                        [
-                            str(notebook),
-                            str(output),
-                            "--no-keep-html",
-                            "--self-contained",
-                        ],
-                    )
+    with _stubbed(md, injected=injected):
+        result = runner.invoke(
+            app,
+            [
+                str(notebook),
+                str(output),
+                "--no-keep-html",
+                "--self-contained",
+            ],
+        )
     assert result.exit_code == 0, result.output
     assert "data:image/png;base64," in output.read_text()
     assert not (tmp_path / "output_assets").exists()
@@ -266,17 +242,11 @@ def test_assets_dir_custom(tmp_path):
     output = tmp_path / "output.md"
     md = "```python {.marimo}\nfig\n```"
     injected = md + '\n\n<img src="' + _PNG_DATA + '" alt="png">\n'
-    with patch("marimo_md_export.cli.export_md", return_value=md):
-        with patch("marimo_md_export.cli.export_html", return_value=b"<html></html>"):
-            with patch("marimo_md_export.cli.extract_outputs", return_value={}):
-                with patch(
-                    "marimo_md_export.cli.inject_outputs",
-                    return_value=(injected, []),
-                ):
-                    result = runner.invoke(
-                        app,
-                        [str(notebook), str(output), "--assets-dir", "custom"],
-                    )
+    with _stubbed(md, injected=injected):
+        result = runner.invoke(
+            app,
+            [str(notebook), str(output), "--assets-dir", "custom"],
+        )
     assert result.exit_code == 0, result.output
     assert "![png](custom/figure-1.png)" in output.read_text()
     assert (tmp_path / "custom" / "figure-1.png").is_file()
@@ -366,13 +336,8 @@ def _notebook_with_config(tmp_path: Path, *toml_lines: str) -> Path:
 
 
 def _invoke_stubbed(args: list[str], md: str = "```python {.marimo}\nfig\n```"):
-    with patch("marimo_md_export.cli.export_md", return_value=md):
-        with patch("marimo_md_export.cli.export_html", return_value=b"<html></html>"):
-            with patch("marimo_md_export.cli.extract_outputs", return_value={}):
-                with patch(
-                    "marimo_md_export.cli.inject_outputs", return_value=(md, [])
-                ):
-                    return runner.invoke(app, args)
+    with _stubbed(md):
+        return runner.invoke(app, args)
 
 
 def test_output_from_script_block_resolves_against_cwd(tmp_path, monkeypatch):

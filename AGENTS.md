@@ -32,12 +32,17 @@ If your problem would disappear under that design, comment on #9 saying so and l
 
 ```sh
 uv sync      # install
-just         # lint, typecheck, test, docs
+just         # lint, typecheck, test, run notebooks, build docs
 just -l      # list tasks
 ```
 
 Prefix with `uv run` if `just` is not on your PATH.
-`just docs` regenerates `docs/example.md` from `examples/notebook.py`, so it exercises the whole pipeline end to end — a useful smoke test after a change to parsing or injection.
+`just docs-notebooks` regenerates `docs/example.md` from `examples/notebook.py` with the working tree's marimo-md-export, so it exercises the whole pipeline end to end — a useful smoke test after a change to parsing or injection.
+`just docs` only builds the site from what is already exported.
+
+The build, lint and CI configuration comes from [python-package-template](https://github.com/jmarshrossney/python-package-template), recorded in `.copier-answers.yml`, and is updated with `copier update`.
+Edits to the justfile, `pyproject.toml`'s tool configuration or the template's workflows will conflict on update.
+Project recipes go in `marimo-md-export.just`, system dependencies for CI in `.github/actions/setup/action.yml`, and extra CI in its own workflow file.
 
 Tests live in `tests/`, one file per module.
 Fixtures should capture real marimo output rather than hand-written HTML; a fixture invented by hand may pass while the real export breaks.

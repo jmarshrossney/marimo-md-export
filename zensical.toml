@@ -22,6 +22,9 @@ copyright = """
 Copyright &copy; 2026 Joe Marsh Rossney
 """
 
+# Decision records are for maintainers, and GitHub renders them where they sit.
+exclude_docs = "adr/"
+
 nav = [
   { "Home" = "index.md" },
   { "Getting Started" = "getting_started.md" },

@@ -1,5 +1,7 @@
+# The whole minor of the uv-pre-commit hook's rev. `just bump` keeps the two in
+# step with the uv you have installed.
 [build-system]
-requires = ["uv_build>=0.9.5,<0.10.0"]
+requires = ["uv_build>=0.13.0,<0.14.0"]
 build-backend = "uv_build"
 
 [project]
@@ -24,6 +26,7 @@ keywords = ["marimo", "markdown", "documentation"]
 classifiers = [
   "Development Status :: 3 - Alpha",
   "Intended Audience :: Developers",
+  # CI tests exactly the Pythons listed here.
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
   "Programming Language :: Python :: 3.14",
@@ -45,18 +48,28 @@ plotly = [
     "plotly>=6.1.1",
 ]
 
+# These bounds are floors, not pins: `uv sync` already resolves to the newest
+# version each one allows, so raising them changes nothing for anyone. Do not
+# "freshen" them, by hand or by bot. They exist only to stop resolution
+# reaching for something ancient, and `[tool.uv] exclude-newer` below means a
+# floor above the version that existed a week ago fails resolution outright.
+# So these want to be low. Raise one only to reach a feature you need.
 [dependency-groups]
 dev = [
-    "pre-commit>=4.6.0",
-    "pyright>=1.1.409",
-    "ruff>=0.15.12",
-    "rust-just>=1.50.0",
+    # For `marimo check`. Notebooks run in the environment their own inline
+    # script metadata declares, so their dependencies are not listed here.
+    "marimo>=0.23.16",
+    "pre-commit>=4.6.1",
+    "pyright>=1.1.411",
+    "ruff>=0.16.1",
+    "rust-just>=1.57.0",
     {include-group = "docs"},
     {include-group = "test"},
 ]
 docs = [
     "mkdocs-typer2>=0.4.2",
-    "zensical>=0.0.37",
+    "mkdocstrings-python>=2.0.5",
+    "zensical>=0.0.52",
 ]
 examples = [
     "graphviz>=0.21",
@@ -67,32 +80,78 @@ examples = [
     "plotly>=6.1.1",
 ]
 test = [
-    "coverage>=7.13.5",
-    "pytest>=9.0.3",
+    "pytest>=9.1.1",
     "pytest-cov>=7.1.0",
     {include-group = "examples"},
 ]
 
+# Named explicitly, because uv_build otherwise expects the normalised
+# distribution name, which differs from the import name in general.
+[tool.uv.build-backend]
+module-name = "marimo_md_export"
+
+[tool.pytest]
+testpaths = ["tests"]
+
 [tool.pyright]
 venvPath = "."
 venv = ".venv"
-include = ["src/", "tests/"]
+include = ["src/", "tests/", "dev/"]
 
 [tool.ruff]
 line-length = 88
-indent-width = 4
-target-version = "py312"
 
 [tool.ruff.lint]
-# Pinned to what ruff selected by default before 0.16 broadened it, so the
-# rule set cannot change under us on a version bump. Worth knowing before
-# widening this: the new defaults clash with generated and framework code —
-# PLR1711/B018/I001 fight the marimo cell format in examples/notebook.py
-# (B018 flags the bare-expression render idiom and has no fix), and B008
-# flags typer.Argument/Option in argument defaults.
-select = ["E4", "E7", "E9", "F"]
+# Ruff broadened its default rule set in 0.16, so always select explicitly:
+# that way a version bump cannot change which rules apply.
+select = [
+    "E",   # pycodestyle errors
+    "D",   # pydocstyle
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes
+    "UP",  # pyupgrade
+    "B",   # flake8-bugbear
+    "SIM", # flake8-simplify
+    "RUF", # ruff-specific rules
+    "PT",  # flake8-pytest-style
+    "I",   # isort
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Docstrings are required in the package only. A negated pattern, so tests,
+# notebooks and any hand-made scripts are exempt without being named here.
+"!src/**" = ["D"]
+"tests/**" = ["E501"]
+# Marimo notebooks are not listed here: they can live anywhere, and a path
+# pattern would also exempt the helper modules beside them. Each notebook
+# instead starts, below its script metadata, with
+#   # ruff: noqa: B018, E501, F841, RUF001, RUF003, RUF100
+# because several rules encode assumptions that are false for notebooks:
+#   B018    a bare trailing expression IS the cell's output mechanism.
+#   E501    long prose/URLs inside mo.md() cannot be rewrapped by ruff format,
+#           and a `# noqa` after the closing quotes flip-flops forever
+#           (marimo strips the two spaces, ruff format restores them).
+#   F841    exploratory cells leave unused variables around.
+#   RUF001  prose contains en dashes; RUF003 contains Greek letters.
+#   RUF100  so the codes a notebook does not trigger yet are neither reported
+#           as unused nor stripped by `ruff check --fix`.
+# If "PL" is ever added to select above, add to that comment:
+#   PLR1711 ruff deletes the bare `return` that ends every cell and
+#           `marimo check --fix` re-adds it -- an infinite flip-flop.
+#   PLC0415 notebook imports live inside cells by design.
+
+[tool.ruff.lint.flake8-bugbear]
+# typer declares CLI arguments as calls in argument defaults.
+extend-immutable-calls = ["typer.Argument", "typer.Option"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
 
 [tool.uv]
+# Resolve against the index as it was a week ago, so a same-day release cannot
+# break a fresh `uv sync`. Note the corollary: a lower bound in
+# [dependency-groups] must be at or below the version that existed a week ago,
+# or resolution fails outright.
 exclude-newer = "1 week"
 # NOTE: review on or after 2026-12-07 and remove once mkdocs-typer2 0.4.2 is past
 # the cooldown. 0.4.2 (released 2026-11-30) fixes the CLI reference page for

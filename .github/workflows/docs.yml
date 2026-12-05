@@ -1,26 +1,50 @@
 name: docs
 
 on:
-  push:
+  # Deploy on a stable release, so the site documents the latest release rather
+  # than unreleased work on main. Pre-releases build but do not deploy.
+  release:
+    types: [published]
+  # Build (but don't deploy) on PRs, so broken docs fail before merge.
+  pull_request:
     branches: [main]
+  # Build (but don't deploy) in a merge queue too.
+  merge_group:
+  # Deploy by hand. `ref` builds that tag or branch with this workflow, e.g. to
+  # republish a release's docs: gh workflow run docs.yml -f ref=v0.2.0
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Tag or branch to build (default: the ref the run is on)"
+        required: false
+        type: string
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+      # Project-owned system dependencies (graphviz, say): see AGENTS.md.
+      - uses: ./.github/actions/setup
+        if: hashFiles('.github/actions/setup/action.yml') != ''
       - uses: astral-sh/setup-uv@v8.1.0
+      # `docs` does not include rust-just, so install `just` separately here.
       - uses: extractions/setup-just@v4
-      - uses: ts-graphviz/setup-graphviz@v2
       - run: uv sync --group docs --locked
+      # Two steps: `docs-notebooks` takes notebook paths, so it would read `docs` as one.
+      - run: uv run just docs-notebooks
       - run: uv run just docs
       - uses: actions/upload-pages-artifact@v4
+        if: github.event_name != 'pull_request' && github.event_name != 'merge_group' && !github.event.release.prerelease
         with:
           path: site
 
   deploy:
     runs-on: ubuntu-latest
     needs: build
+    if: github.event_name != 'pull_request' && github.event_name != 'merge_group' && !github.event.release.prerelease
     permissions:
       contents: read
       pages: write

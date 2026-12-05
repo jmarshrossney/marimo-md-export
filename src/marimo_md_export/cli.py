@@ -1,3 +1,5 @@
+"""The ``marimo-md-export`` command line interface."""
+
 from pathlib import Path
 
 import typer
@@ -24,7 +26,8 @@ from .version import __version__
 _err_console = Console(stderr=True)
 
 app = typer.Typer(
-    help="Export a marimo (.py) notebook to markdown (.md) with rendered outputs embedded inline.",
+    help="Export a marimo (.py) notebook to markdown (.md) with rendered outputs "
+    "embedded inline.",
     context_settings={"help_option_names": ["-h", "--help"]},
     add_completion=False,
 )
@@ -109,8 +112,8 @@ def main(
         "wrap",
         "--overflow",
         metavar="MODE",
-        help="Default overflow behavior for long output lines: 'wrap' (default) or 'scroll'. "
-        "Can be overridden per cell with # @scroll or # @wrap.",
+        help="Default overflow behavior for long output lines: 'wrap' (default) "
+        "or 'scroll'. Can be overridden per cell with # @scroll or # @wrap.",
     ),
     version: bool = typer.Option(
         False,
@@ -125,7 +128,7 @@ def main(
         config = read_script_config(notebook.read_text(encoding="utf-8"))
     except ValueError as exc:
         typer.echo(str(exc), err=True)
-        raise typer.Exit(1)
+        raise typer.Exit(1) from None
     if output is None:
         if "output" not in config:
             typer.echo(
@@ -148,7 +151,7 @@ def main(
         md = export_md(notebook, sandbox=sandbox, timeout=timeout_val)
     except RuntimeError as exc:
         typer.echo(f"marimo export md failed:\n{exc}", err=True)
-        raise typer.Exit(1)
+        raise typer.Exit(1) from None
 
     md = convert_admonitions(md)
     cells = collect_cells(md)
@@ -175,10 +178,10 @@ def main(
             "it anyway.",
             err=True,
         )
-        raise typer.Exit(1)
+        raise typer.Exit(1) from None
     except RuntimeError as exc:
         typer.echo(f"marimo export html failed:\n{exc}", err=True)
-        raise typer.Exit(1)
+        raise typer.Exit(1) from None
 
     if overflow == "scroll":
         pre_style = _PRE_STYLE_SCROLL

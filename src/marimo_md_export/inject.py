@@ -1,3 +1,5 @@
+"""Inject the outputs parsed from the HTML export into the markdown export."""
+
 import re
 
 from bs4 import BeautifulSoup

@@ -244,7 +244,9 @@ def test_arbitrary_fence_width_collected(fence):
 def test_all_fence_widths_in_one_document():
     widths = [3, 4, 5, 6]
     sources = [_nested_source(w) for w in widths]
-    md = "\n\n".join(_block(src, fence=w) for src, w in zip(sources, widths))
+    md = "\n\n".join(
+        _block(src, fence=w) for src, w in zip(sources, widths, strict=True)
+    )
     cells = collect_cells(md)
     assert len(cells) == len(widths)
     assert [c.source for c in cells] == [src + "\n" for src in sources]
