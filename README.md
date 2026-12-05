@@ -42,7 +42,7 @@ uv add --group docs marimo-md-export
 
 **2. Add a build step** that converts your notebook(s) before building the site.
 
-For example, this project uses the following [just](https://github.com/casey/just) command to build the docs:
+For example, as a [just](https://github.com/casey/just) recipe:
 
 ```just
 docs:
