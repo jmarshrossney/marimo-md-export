@@ -126,6 +126,23 @@ This keeps where a page appears in the docs independent of where its notebook li
 - An output path passed on the command line takes precedence.
 - If neither is given, the command fails with an error.
 
+### Cells that raise
+
+By default, a cell that raises an exception fails the export: the command exits 1 and writes nothing.
+This stops a broken notebook from quietly publishing a traceback.
+
+For a notebook that raises on purpose, for example to document an error, pass `--allow-errors`, or set it in the script block:
+
+```python
+# /// script
+# [tool.marimo-md-export]
+# allow-errors = true
+# ///
+```
+
+The page is then written with each traceback rendered as the cell's output.
+`--no-allow-errors` overrides the script block.
+
 ## Front matter
 
 The exported page starts with the YAML front matter that `marimo export md` writes, such as `title` (from `app_title`) and `marimo-version`.

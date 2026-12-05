@@ -32,7 +32,7 @@ Different cell outputs are handled as follows:
 - Tables are converted to GFM markdown tables where possible, falling back to raw HTML for tables with merged cells.
 - Console output (stdout and stderr) is captured and rendered as `<pre>` blocks.
 - JSON values (dicts, lists) are pretty-printed in code blocks, with marimo type prefixes stripped.
-- Error outputs are rendered as plain-text `<pre>` blocks with the traceback and exception message.
+- Error outputs are rendered as plain-text `<pre>` blocks with the traceback and exception message, if the export allows errors (see [Getting Started](getting_started.md#cells-that-raise)); otherwise a cell that raises fails the export.
 - Plotly figures are rendered to PNG, with the `plotly` extra installed (see [Getting Started](getting_started.md#plotly-figures)).
 - SVG graphics and other HTML outputs are passed through as-is.
 - Unsupported output types (vega, jupyter widgets, etc.) produce placeholder comments.

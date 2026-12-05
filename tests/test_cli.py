@@ -422,3 +422,63 @@ def test_frontmatter_from_script_block(tmp_path):
     result = _invoke_stubbed([str(notebook), str(output)], md=md)
     assert result.exit_code == 0, result.output
     assert output.read_text() == "---\ntitle: Test\nicon: x\n---\nBody\n"
+
+
+_RAISING_NOTEBOOK = """\
+{header}import marimo
+
+app = marimo.App()
+
+
+@app.cell
+def _():
+    raise ValueError("deliberate")
+    return
+
+
+if __name__ == "__main__":
+    app.run()
+"""
+
+
+class TestAllowErrors:
+    """Runs real marimo exports of a notebook with a cell that raises."""
+
+    def _notebook(self, tmp_path: Path, allow_errors: bool | None = None) -> Path:
+        header = ""
+        if allow_errors is not None:
+            value = str(allow_errors).lower()
+            header = (
+                "# /// script\n# [tool.marimo-md-export]\n"
+                f"# allow-errors = {value}\n# ///\n\n"
+            )
+        notebook = tmp_path / "raises.py"
+        notebook.write_text(_RAISING_NOTEBOOK.format(header=header))
+        return notebook
+
+    def test_fails_by_default(self, tmp_path):
+        output = tmp_path / "out.md"
+        result = runner.invoke(app, [str(self._notebook(tmp_path)), str(output)])
+        assert result.exit_code == 1
+        assert "--allow-errors" in result.stderr
+        assert not output.exists()
+
+    def test_flag_allows(self, tmp_path):
+        output = tmp_path / "out.md"
+        result = runner.invoke(
+            app, [str(self._notebook(tmp_path)), str(output), "--allow-errors"]
+        )
+        assert result.exit_code == 0, result.output
+        assert "ValueError: deliberate" in output.read_text()
+
+    def test_script_block_allows(self, tmp_path):
+        output = tmp_path / "out.md"
+        notebook = self._notebook(tmp_path, allow_errors=True)
+        result = runner.invoke(app, [str(notebook), str(output)])
+        assert result.exit_code == 0, result.output
+
+    def test_flag_overrides_script_block(self, tmp_path):
+        output = tmp_path / "out.md"
+        notebook = self._notebook(tmp_path, allow_errors=True)
+        result = runner.invoke(app, [str(notebook), str(output), "--no-allow-errors"])
+        assert result.exit_code == 1

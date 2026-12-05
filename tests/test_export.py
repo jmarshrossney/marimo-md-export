@@ -7,6 +7,7 @@ from unittest.mock import patch
 import pytest
 
 from marimo_md_export.export import (
+    CellErrorsError,
     export_html,
     export_md,
     read_script_config,
@@ -30,6 +31,32 @@ def test_export_html_error_raises():
     ):
         with pytest.raises(RuntimeError, match="marimo export html failed:"):
             export_html(Path("notebook.py"))
+
+
+def _cell_errors_result(cmd, **kwargs) -> subprocess.CompletedProcess[str]:
+    """Mimic marimo when a cell raises: write the file, then exit 1."""
+    Path(cmd[cmd.index("-o") + 1]).write_text("<html></html>")
+    return _failed_result(
+        "Error: Export was successful, but some cells failed to execute.",
+        returncode=1,
+    )
+
+
+def test_export_html_cell_errors_raise():
+    with patch(
+        "marimo_md_export.export._run_with_visible_output",
+        side_effect=_cell_errors_result,
+    ):
+        with pytest.raises(CellErrorsError):
+            export_html(Path("notebook.py"))
+
+
+def test_export_html_cell_errors_allowed():
+    with patch(
+        "marimo_md_export.export._run_with_visible_output",
+        side_effect=_cell_errors_result,
+    ):
+        assert export_html(Path("notebook.py"), allow_errors=True) == b"<html></html>"
 
 
 def test_export_md_error_raises():
@@ -262,6 +289,16 @@ class TestReadScriptConfig:
     def test_non_table_frontmatter_raises(self):
         with pytest.raises(ValueError, match="frontmatter\\] must be a table"):
             read_script_config(self._source('tool.marimo-md-export.frontmatter = "x"'))
+
+    def test_reads_allow_errors(self):
+        source = self._source("tool.marimo-md-export.allow-errors = true")
+        assert read_script_config(source) == {"allow-errors": True}
+
+    def test_non_bool_allow_errors_raises(self):
+        with pytest.raises(ValueError, match="allow-errors must be a boolean"):
+            read_script_config(
+                self._source('tool.marimo-md-export.allow-errors = "yes"')
+            )
 
     def test_non_string_output_raises(self):
         with pytest.raises(ValueError, match="output must be a string"):

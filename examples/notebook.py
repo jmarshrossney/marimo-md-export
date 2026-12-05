@@ -10,6 +10,8 @@
 #
 # [tool.marimo-md-export]
 # output = "docs/example.md"
+# # One cell raises on purpose, to show error output.
+# allow-errors = true
 #
 # [tool.marimo-md-export.frontmatter]
 # description = "A proof of principle for marimo-md-export."
