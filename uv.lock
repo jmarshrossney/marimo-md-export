@@ -835,6 +835,7 @@ dependencies = [
     { name = "beautifulsoup4" },
     { name = "lxml" },
     { name = "marimo" },
+    { name = "pyyaml" },
     { name = "typer" },
 ]
 
@@ -893,6 +894,7 @@ requires-dist = [
     { name = "lxml", specifier = ">=6.1.0" },
     { name = "marimo", specifier = ">=0.23.3" },
     { name = "plotly", marker = "extra == 'plotly'", specifier = ">=6.1.1" },
+    { name = "pyyaml", specifier = ">=6.0" },
     { name = "typer", specifier = ">=0.25.0" },
 ]
 provides-extras = ["plotly"]

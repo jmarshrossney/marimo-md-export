@@ -103,6 +103,36 @@ docs:
 
 This runs `marimo-md-export` to produce a markdown page (with cell outputs injected) and its assets directory, then builds the site.
 
+## Front matter
+
+The exported page starts with the YAML front matter that `marimo export md` writes, such as `title` (from `app_title`) and `marimo-version`.
+To add more, for example an `icon`, `description`, `tags` or `hide: [toc]` for mkdocs-material or zensical, put a `[tool.marimo-md-export.frontmatter]` table in the notebook's [PEP 723](https://peps.python.org/pep-0723/) script block:
+
+```python
+# /// script
+# requires-python = ">=3.13"
+# dependencies = ["marimo"]
+#
+# [tool.marimo-md-export.frontmatter]
+# icon = "lucide/square-terminal"
+# hide = ["toc"]
+# ///
+```
+
+Its keys are merged into the front matter, and override any key marimo writes, such as `title`:
+
+```yaml
+---
+title: Example notebook
+marimo-version: 0.26.0
+icon: lucide/square-terminal
+hide:
+- toc
+---
+```
+
+The script block itself is not copied into the page.
+
 ## Assets directory
 
 By default, any auxiliary files are written under `{output_stem}_assets/` beside the markdown file.

@@ -9,7 +9,7 @@ import pytest
 from marimo_md_export.export import (
     export_html,
     export_md,
-    strip_header_from_frontmatter,
+    rewrite_frontmatter,
     _run_with_visible_output,
 )
 
@@ -93,7 +93,7 @@ class TestRunWithVisibleOutput:
             )
 
 
-class TestStripHeaderFromFrontmatter:
+class TestRewriteFrontmatter:
     def _wrap(self, inner: str, *, after: str = "") -> str:
         return f"---\n{inner}\n---\n{after}"
 
@@ -102,7 +102,7 @@ class TestStripHeaderFromFrontmatter:
             "title: My Notebook\nmarimo-version: 0.23.3\nheader: |-\n  # /// script\n  # ///",
             after="Content here",
         )
-        result = strip_header_from_frontmatter(md)
+        result = rewrite_frontmatter(md)
         assert "header:" not in result
         assert "title: My Notebook" in result
         assert "marimo-version: 0.23.3" in result
@@ -113,51 +113,114 @@ class TestStripHeaderFromFrontmatter:
             "title: Test\nheader: >\n  some long\n  header text",
             after="Body",
         )
-        result = strip_header_from_frontmatter(md)
+        result = rewrite_frontmatter(md)
         assert "header:" not in result
         assert "title: Test" in result
         assert "Body" in result
 
     def test_removes_header_plain_value(self):
         md = self._wrap("title: Test\nheader: some-value", after="Body")
-        result = strip_header_from_frontmatter(md)
+        result = rewrite_frontmatter(md)
         assert "header" not in result
         assert "title: Test" in result
         assert "Body" in result
 
     def test_removes_header_empty_value(self):
         md = self._wrap("title: Test\nheader:", after="Body")
-        result = strip_header_from_frontmatter(md)
+        result = rewrite_frontmatter(md)
         assert "header" not in result
         assert "title: Test" in result
 
     def test_drops_frontmatter_if_only_title_remains(self):
         md = self._wrap("title: Test\nheader: |-\n  line1\n  line2", after="Body")
-        result = strip_header_from_frontmatter(md)
+        result = rewrite_frontmatter(md)
         assert result.startswith("---\n")
         assert "title: Test" in result
         assert "header" not in result
 
     def test_drops_frontmatter_if_empty_after_removal(self):
         md = self._wrap("header: |-\n  line1\n  line2", after="Body")
-        result = strip_header_from_frontmatter(md)
+        result = rewrite_frontmatter(md)
         assert not result.startswith("---")
         assert result.startswith("Body")
 
     def test_no_header_key_returns_unchanged(self):
         md = self._wrap("title: Test\nmarimo-version: 0.1", after="Content")
-        result = strip_header_from_frontmatter(md)
+        result = rewrite_frontmatter(md)
         assert result == md
 
     def test_no_frontmatter_returns_unchanged(self):
         md = "Just content\nNo frontmatter"
-        result = strip_header_from_frontmatter(md)
+        result = rewrite_frontmatter(md)
         assert result == md
 
     def test_unclosed_frontmatter_returns_unchanged(self):
         md = "---\ntitle: Test\nContent without closing"
-        result = strip_header_from_frontmatter(md)
+        result = rewrite_frontmatter(md)
         assert result == md
+
+
+# The frontmatter marimo 0.26.0 writes for a notebook with a script block.
+_MARIMO_FRONTMATTER = """\
+---
+title: Example notebook
+marimo-version: 0.26.0
+header: |-
+  # /// script
+  # requires-python = ">=3.12"
+  # dependencies = [
+  #     "marimo",
+  # ]
+{extra}  # ///
+---
+
+# Example notebook
+"""
+
+
+class TestFrontmatterFromScriptBlock:
+    def _md(self, *toml_lines: str) -> str:
+        extra = "".join(f"  # {line}".rstrip() + "\n" for line in toml_lines)
+        return _MARIMO_FRONTMATTER.format(extra=extra)
+
+    def test_without_table_only_strips_header(self):
+        assert rewrite_frontmatter(self._md()) == (
+            "---\ntitle: Example notebook\nmarimo-version: 0.26.0\n---\n"
+            "\n# Example notebook\n"
+        )
+
+    def test_merges_table_after_marimo_keys(self):
+        md = self._md(
+            "",
+            "[tool.marimo-md-export.frontmatter]",
+            'icon = "lucide/square-terminal"',
+            'hide = ["toc"]',
+        )
+        assert rewrite_frontmatter(md) == (
+            "---\ntitle: Example notebook\nmarimo-version: 0.26.0\n"
+            "icon: lucide/square-terminal\nhide:\n- toc\n---\n"
+            "\n# Example notebook\n"
+        )
+
+    def test_table_overrides_marimo_keys(self):
+        md = self._md(
+            "[tool.marimo-md-export.frontmatter]", 'title = "Quickstart: command line"'
+        )
+        result = rewrite_frontmatter(md)
+        assert "title: 'Quickstart: command line'\n" in result
+        assert "Example notebook\n---" not in result
+
+    def test_ignores_other_tool_tables(self):
+        md = self._md("[tool.other]", 'icon = "x"')
+        assert "icon" not in rewrite_frontmatter(md)
+
+    def test_invalid_toml_raises(self):
+        with pytest.raises(ValueError, match="Invalid TOML"):
+            rewrite_frontmatter(self._md("[tool.marimo-md-export.frontmatter"))
+
+    def test_non_table_raises(self):
+        with pytest.raises(ValueError, match="must be a table"):
+            rewrite_frontmatter(self._md('tool.marimo-md-export.frontmatter = "x"'))
 
 
 def test_export_html_sets_no_js_env():

@@ -3,7 +3,7 @@ from pathlib import Path
 import typer
 from rich.console import Console
 
-from .export import export_html, export_md, strip_header_from_frontmatter
+from .export import export_html, export_md, rewrite_frontmatter
 from .figures import externalize_figures
 from .inject import (
     _PRE_STYLE_SCROLL,
@@ -146,7 +146,11 @@ def main(
     for warning in warnings:
         _err_console.print(f"WARNING: {warning}", style="bold yellow")
 
-    result = strip_header_from_frontmatter(result)
+    try:
+        result = rewrite_frontmatter(result)
+    except ValueError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(1)
 
     resolved_assets = (
         assets_dir if assets_dir is not None else Path(f"{output.stem}_assets")

@@ -1,46 +1,18 @@
 import os
+import re
 import subprocess
 import sys
 import tempfile
 import threading
+import tomllib
 from pathlib import Path
 
+import yaml
 
-def _strip_header_key(frontmatter: str) -> str | None:
-    """Remove the 'header:' key (with its multiline value) from a YAML frontmatter block.
-
-    Returns None if the header key was not found. Handles YAML block scalars
-    (|-, |, >-, >) and plain multiline values (indented continuation lines).
-    """
-    lines = frontmatter.split("\n")
-    result_lines: list[str] = []
-    i = 0
-    found = False
-    while i < len(lines):
-        line = lines[i]
-        stripped = line.lstrip()
-        if not stripped.startswith("header:"):
-            result_lines.append(line)
-            i += 1
-            continue
-
-        found = True
-        value_part = line[len("header:") :].strip()
-        # Detect block scalar indicators: |, |-, >, >-
-        is_block = value_part in ("|", "|-", ">", ">-")
-        if is_block:
-            # Skip indented continuation lines
-            i += 1
-            while i < len(lines) and lines[i].startswith(("  ", "\t")):
-                i += 1
-        else:
-            # Plain value (possibly none after the colon)
-            i += 1
-
-    if not found:
-        return None
-
-    return "\n".join(result_lines)
+# Reference implementation from the PEP 723 specification.
+_SCRIPT_BLOCK_RE = re.compile(
+    r"(?m)^# /// (?P<type>[a-zA-Z0-9-]+)$\s(?P<content>(^#(| .*)$\s)+)^# ///$"
+)
 
 
 def _run_with_visible_output(
@@ -156,38 +128,61 @@ def export_md(
         tmp.unlink(missing_ok=True)
 
 
-def strip_header_from_frontmatter(md: str) -> str:
-    """Remove the 'header:' key from YAML frontmatter if present.
+def _script_frontmatter(header: str) -> dict:
+    """Return the ``[tool.marimo-md-export.frontmatter]`` table from a PEP 723
+    script block, or an empty dict if there is none."""
+    match = next(
+        (m for m in _SCRIPT_BLOCK_RE.finditer(header) if m["type"] == "script"), None
+    )
+    if match is None:
+        return {}
+    content = "".join(
+        line[2:] if line.startswith("# ") else line[1:]
+        for line in match.group("content").splitlines(keepends=True)
+    )
+    try:
+        metadata = tomllib.loads(content)
+    except tomllib.TOMLDecodeError as exc:
+        raise ValueError(f"Invalid TOML in the notebook's script block: {exc}")
+    table = metadata.get("tool", {}).get("marimo-md-export", {}).get("frontmatter")
+    if table is None:
+        return {}
+    if not isinstance(table, dict):
+        raise ValueError("[tool.marimo-md-export.frontmatter] must be a table")
+    return table
 
-    Parses the frontmatter line-by-line, removes the header key (including
-    any multiline block-scalar or indented continuation lines), then
-    reconstructs the frontmatter. If only a title key remains, it is
-    preserved cleanly. If the frontmatter is empty after removal, it is
-    dropped entirely.
+
+def rewrite_frontmatter(md: str) -> str:
+    """Drop the ``header:`` key from the YAML frontmatter and merge in extra keys.
+
+    ``marimo export md`` copies the notebook's script header into ``header:``.
+    Keys under ``[tool.marimo-md-export.frontmatter]`` in its PEP 723 block are
+    merged into the frontmatter, overriding any key marimo wrote. The header
+    itself is removed, and an empty frontmatter is dropped entirely.
+
+    Markdown without a closed, parseable frontmatter mapping, or whose
+    frontmatter has no ``header:`` key, is returned unchanged.
     """
-    if not md.startswith("---"):
+    if not md.startswith("---\n"):
         return md
 
-    close_marker = md.find("\n---", 3)
-    if close_marker == -1:
+    close = md.find("\n---", 3)
+    if close == -1:
         return md
 
-    after_close = close_marker + 4
-    if after_close < len(md) and md[after_close] == "\n":
-        after_close += 1
-
-    frontmatter = md[:after_close]
-    rest = md[after_close:]
-
-    stripped = _strip_header_key(frontmatter)
-    if stripped is None:
+    try:
+        frontmatter = yaml.safe_load(md[4 : close + 1])
+    except yaml.YAMLError:
+        return md
+    if not isinstance(frontmatter, dict) or "header" not in frontmatter:
         return md
 
-    inner_start = len("---\n")
-    inner_end = stripped.rfind("\n---")
-    inner = stripped[inner_start:inner_end]
+    header = frontmatter.pop("header")
+    if isinstance(header, str):
+        frontmatter.update(_script_frontmatter(header))
 
-    if not inner.strip():
+    rest = md[close + 4 :].removeprefix("\n")
+    if not frontmatter:
         return rest.lstrip("\n")
-
-    return stripped + rest
+    dumped = yaml.dump(frontmatter, sort_keys=False, allow_unicode=True)
+    return f"---\n{dumped}---\n{rest}"
