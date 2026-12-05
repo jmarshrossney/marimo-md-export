@@ -99,7 +99,8 @@ def _render_plotly(html: str) -> tuple[str, str]:
 
     ``data-figure`` is the figure's full JSON, so kaleido can render it from
     the export alone. Needs the ``plotly`` extra; without it, or if rendering
-    fails (e.g. no Chrome), returns a placeholder comment instead.
+    fails (e.g. no Chromium-based browser), returns a placeholder comment
+    instead.
     """
     try:
         import kaleido
@@ -123,7 +124,7 @@ def _render_plotly(html: str) -> tuple[str, str]:
 def _kaleido_server(needed: bool) -> Iterator[None]:
     """Hold one headless browser open across every plotly figure in an export.
 
-    kaleido otherwise starts and stops Chrome for each figure, ~2s apiece.
+    kaleido otherwise starts and stops the browser for each figure, ~2s apiece.
     ``start_sync_server`` hangs if there is no browser, so a one-off render
     goes first: it raises cleanly instead, and figures then fall back to
     placeholders one at a time.
