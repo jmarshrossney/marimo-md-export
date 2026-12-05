@@ -140,6 +140,10 @@ select = [
 #           `marimo check --fix` re-adds it -- an infinite flip-flop.
 #   PLC0415 notebook imports live inside cells by design.
 
+[tool.ruff.lint.flake8-bugbear]
+# typer declares CLI arguments as calls in argument defaults.
+extend-immutable-calls = ["typer.Argument", "typer.Option"]
+
 [tool.ruff.lint.pydocstyle]
 convention = "google"
 

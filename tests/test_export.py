@@ -2,17 +2,18 @@ import os
 import subprocess
 import sys
 from pathlib import Path
+from typing import ClassVar
 from unittest.mock import patch
 
 import pytest
 
 from marimo_md_export.export import (
     CellErrorsError,
+    _run_with_visible_output,
     export_html,
     export_md,
     read_script_config,
     rewrite_frontmatter,
-    _run_with_visible_output,
 )
 
 
@@ -25,12 +26,14 @@ def _failed_result(
 
 
 def test_export_html_error_raises():
-    with patch(
-        "marimo_md_export.export._run_with_visible_output",
-        return_value=_failed_result("something went wrong"),
+    with (
+        patch(
+            "marimo_md_export.export._run_with_visible_output",
+            return_value=_failed_result("something went wrong"),
+        ),
+        pytest.raises(RuntimeError, match="marimo export html failed:"),
     ):
-        with pytest.raises(RuntimeError, match="marimo export html failed:"):
-            export_html(Path("notebook.py"))
+        export_html(Path("notebook.py"))
 
 
 def _cell_errors_result(cmd, **kwargs) -> subprocess.CompletedProcess[str]:
@@ -43,12 +46,14 @@ def _cell_errors_result(cmd, **kwargs) -> subprocess.CompletedProcess[str]:
 
 
 def test_export_html_cell_errors_raise():
-    with patch(
-        "marimo_md_export.export._run_with_visible_output",
-        side_effect=_cell_errors_result,
+    with (
+        patch(
+            "marimo_md_export.export._run_with_visible_output",
+            side_effect=_cell_errors_result,
+        ),
+        pytest.raises(CellErrorsError),
     ):
-        with pytest.raises(CellErrorsError):
-            export_html(Path("notebook.py"))
+        export_html(Path("notebook.py"))
 
 
 def test_export_html_cell_errors_allowed():
@@ -60,34 +65,40 @@ def test_export_html_cell_errors_allowed():
 
 
 def test_export_md_error_raises():
-    with patch(
-        "marimo_md_export.export._run_with_visible_output",
-        return_value=_failed_result("md fail"),
+    with (
+        patch(
+            "marimo_md_export.export._run_with_visible_output",
+            return_value=_failed_result("md fail"),
+        ),
+        pytest.raises(RuntimeError, match="marimo export md failed:"),
     ):
-        with pytest.raises(RuntimeError, match="marimo export md failed:"):
-            export_md(Path("notebook.py"))
+        export_md(Path("notebook.py"))
 
 
 def test_export_html_timeout_raises():
-    with patch(
-        "marimo_md_export.export._run_with_visible_output",
-        side_effect=subprocess.TimeoutExpired(cmd="marimo", timeout=10),
+    with (
+        patch(
+            "marimo_md_export.export._run_with_visible_output",
+            side_effect=subprocess.TimeoutExpired(cmd="marimo", timeout=10),
+        ),
+        pytest.raises(RuntimeError, match="timed out"),
     ):
-        with pytest.raises(RuntimeError, match="timed out"):
-            export_html(Path("notebook.py"), timeout=10)
+        export_html(Path("notebook.py"), timeout=10)
 
 
 def test_export_md_timeout_raises():
-    with patch(
-        "marimo_md_export.export._run_with_visible_output",
-        side_effect=subprocess.TimeoutExpired(cmd="marimo", timeout=10),
+    with (
+        patch(
+            "marimo_md_export.export._run_with_visible_output",
+            side_effect=subprocess.TimeoutExpired(cmd="marimo", timeout=10),
+        ),
+        pytest.raises(RuntimeError, match="timed out"),
     ):
-        with pytest.raises(RuntimeError, match="timed out"):
-            export_md(Path("notebook.py"), timeout=10)
+        export_md(Path("notebook.py"), timeout=10)
 
 
 class TestRunWithVisibleOutput:
-    env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
+    env: ClassVar[dict[str, str]] = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
 
     def test_success(self):
         result = _run_with_visible_output(
