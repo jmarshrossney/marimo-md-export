@@ -40,17 +40,33 @@ def _table_to_gfm(html: str) -> str | None:
     if not rows:
         return None
 
-    header = rows[0]
-    body = rows[1:]
-
-    ncols = len(header)
+    ncols = len(rows[0])
     if any(len(row) != ncols for row in rows):
         return None
 
-    # Drop columns that carry no information in a static table: pandas writes
-    # its index with an empty header, and marimo's no-JS table fallback adds an
-    # internal `_marimo_row_id`. Both are noise in the exported markdown.
-    drop = {i for i, name in enumerate(header) if not name or name == "_marimo_row_id"}
+    # pandas writes a named index as a second <thead> row holding only the
+    # index name, so every <thead> row is header, merged column by column.
+    thead = table.find("thead")
+    n_head = len(thead.find_all("tr")) if thead is not None else 0
+    n_head = max(n_head, 1)
+    header = [
+        next((row[i] for row in reversed(rows[:n_head]) if row[i]), "")
+        for i in range(ncols)
+    ]
+    body = rows[n_head:]
+
+    # Drop columns that carry no information in a static table: a default
+    # pandas RangeIndex (empty header, 0..n-1) and marimo's internal
+    # `_marimo_row_id`. An unnamed index holding labels is kept.
+    range_index = [str(i) for i in range(len(body))]
+
+    def _noise(i: int) -> bool:
+        if header[i] == "_marimo_row_id":
+            return True
+        column = [row[i] for row in body]
+        return not header[i] and (column == range_index or not any(column))
+
+    drop = {i for i in range(ncols) if _noise(i)}
     if drop and len(drop) < ncols:
         header = [c for i, c in enumerate(header) if i not in drop]
         body = [[c for i, c in enumerate(row) if i not in drop] for row in body]
