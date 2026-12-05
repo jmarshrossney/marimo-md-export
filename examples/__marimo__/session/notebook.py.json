@@ -2,7 +2,7 @@
   "version": "1",
   "metadata": {
     "marimo_version": "0.26.0",
-    "script_metadata_hash": "c904db9421f1ea197eba1e8e8b20cb28"
+    "script_metadata_hash": "d8560a05e392c0c9114344a042f7df34"
   },
   "cells": [
     {
@@ -294,7 +294,7 @@
           "ename": "ValueError",
           "evalue": "This cell demonstrates error output handling",
           "traceback": [
-            "<span class=\"codehilite\"><div class=\"highlight\"><pre><span></span><span class=\"gt\">Traceback (most recent call last):</span>\n  File <span class=\"nb\">\"/tmp/marimo_875378/__marimo__cell_ulZA_.py\"</span>, line <span class=\"m\">1</span>, in <span class=\"n\">&lt;module&gt;</span>\n<span class=\"w\">    </span><span class=\"k\">raise</span> <span class=\"ne\">ValueError</span><span class=\"p\">(</span><span class=\"s2\">\"This cell demonstrates error output handling\"</span><span class=\"p\">)</span>\n<span class=\"gr\">ValueError</span>: <span class=\"n\">This cell demonstrates error output handling</span>\n</pre></div>\n</span>"
+            "<span class=\"codehilite\"><div class=\"highlight\"><pre><span></span><span class=\"gt\">Traceback (most recent call last):</span>\n  File <span class=\"nb\">\"/tmp/marimo_1195814/__marimo__cell_ulZA_.py\"</span>, line <span class=\"m\">1</span>, in <span class=\"n\">&lt;module&gt;</span>\n<span class=\"w\">    </span><span class=\"k\">raise</span> <span class=\"ne\">ValueError</span><span class=\"p\">(</span><span class=\"s2\">\"This cell demonstrates error output handling\"</span><span class=\"p\">)</span>\n<span class=\"gr\">ValueError</span>: <span class=\"n\">This cell demonstrates error output handling</span>\n</pre></div>\n</span>"
           ],
           "code": "raise ValueError(\"This cell demonstrates error output handling\")"
         }
@@ -303,7 +303,7 @@
         {
           "type": "stream",
           "name": "stderr",
-          "text": "<span class=\"codehilite\"><div class=\"highlight\"><pre><span></span><span class=\"gt\">Traceback (most recent call last):</span>\n  File <span class=\"nb\">\"/tmp/marimo_875378/__marimo__cell_ulZA_.py\"</span>, line <span class=\"m\">1</span>, in <span class=\"n\">&lt;module&gt;</span>\n<span class=\"w\">    </span><span class=\"k\">raise</span> <span class=\"ne\">ValueError</span><span class=\"p\">(</span><span class=\"s2\">\"This cell demonstrates error output handling\"</span><span class=\"p\">)</span>\n<span class=\"gr\">ValueError</span>: <span class=\"n\">This cell demonstrates error output handling</span>\n</pre></div>\n</span>",
+          "text": "<span class=\"codehilite\"><div class=\"highlight\"><pre><span></span><span class=\"gt\">Traceback (most recent call last):</span>\n  File <span class=\"nb\">\"/tmp/marimo_1195814/__marimo__cell_ulZA_.py\"</span>, line <span class=\"m\">1</span>, in <span class=\"n\">&lt;module&gt;</span>\n<span class=\"w\">    </span><span class=\"k\">raise</span> <span class=\"ne\">ValueError</span><span class=\"p\">(</span><span class=\"s2\">\"This cell demonstrates error output handling\"</span><span class=\"p\">)</span>\n<span class=\"gr\">ValueError</span>: <span class=\"n\">This cell demonstrates error output handling</span>\n</pre></div>\n</span>",
           "mimetype": "application/vnd.marimo+traceback",
           "code": "raise ValueError(\"This cell demonstrates error output handling\")"
         }
@@ -634,12 +634,12 @@
     },
     {
       "id": "fwwy",
-      "code_hash": "7c3841b3548024cdd1b51f124e35e38e",
+      "code_hash": "dffa22d822f61e7a94922da6edc0e4a3",
       "outputs": [
         {
           "type": "data",
           "data": {
-            "text/markdown": "## Open in molab badge\n\n[![Open in molab](https://marimo.io/molab-shield.svg)](https://molab.marimo.io/github/jmarshrossney/marimo-md-export/blob/main/examples/notebook.py)\n\nThis badge is ordinary markdown in a `mo.md()` cell:\n\n```markdown\n[![Open in molab](https://marimo.io/molab-shield.svg)](https://molab.marimo.io/github/<owner>/<repo>/blob/<branch>/<path/to/notebook.py>)\n```\n\nFor molab to show outputs, commit the session snapshot that `marimo export session notebook.py` writes to `__marimo__/session/`.\nAppend `/wasm` to the URL for a WebAssembly preview."
+            "text/markdown": "## Open in molab badge\n\nThe badge below opens this notebook in [molab](https://molab.marimo.io/) (Marimo's version of Google Colab).\n\n[![Open in molab](https://marimo.io/molab-shield.svg)](https://molab.marimo.io/github/jmarshrossney/marimo-md-export/blob/main/examples/notebook.py)\n\nThis is acheived with the following markdown, inside a `mo.md()` cell.\n\n```markdown\n[![Open in molab](https://marimo.io/molab-shield.svg)](https://molab.marimo.io/github/<owner>/<repo>/blob/<branch>/<path/to/notebook.py>)\n```\n\nFor molab to show outputs, you also need to commit the session snapshot that `marimo export session notebook.py` writes to `__marimo__/session/`.\nAppend `/wasm` to the URL for a WebAssembly preview."
           }
         }
       ],
