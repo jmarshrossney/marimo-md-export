@@ -3,7 +3,7 @@ from pathlib import Path
 import typer
 from rich.console import Console
 
-from .export import export_html, export_md, rewrite_frontmatter
+from .export import export_html, export_md, read_script_config, rewrite_frontmatter
 from .figures import externalize_figures
 from .inject import (
     _PRE_STYLE_SCROLL,
@@ -40,10 +40,13 @@ def main(
         readable=True,
         help="Path to the marimo notebook (.py)",
     ),
-    output: Path = typer.Argument(
-        ...,
+    output: Path | None = typer.Argument(
+        None,
         writable=True,
-        help="Where to write the resulting markdown file",
+        show_default=False,
+        help="Where to write the resulting markdown file. Defaults to "
+        "tool.marimo-md-export.output in the notebook's script block, resolved "
+        "against the working directory.",
     ),
     keep_html: bool = typer.Option(
         True,
@@ -103,6 +106,21 @@ def main(
     ),
 ) -> None:
     """Export a marimo notebook to markdown with rendered outputs."""
+    try:
+        config = read_script_config(notebook.read_text(encoding="utf-8"))
+    except ValueError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(1)
+    if output is None:
+        if "output" not in config:
+            typer.echo(
+                "No output path: pass one, or set `output` under "
+                "[tool.marimo-md-export] in the notebook's script block.",
+                err=True,
+            )
+            raise typer.Exit(2)
+        output = Path(config["output"])
+
     extra = marimo_args.split() if marimo_args.strip() else []
     timeout_val: int | None = timeout or None
 
@@ -146,11 +164,7 @@ def main(
     for warning in warnings:
         _err_console.print(f"WARNING: {warning}", style="bold yellow")
 
-    try:
-        result = rewrite_frontmatter(result)
-    except ValueError as exc:
-        typer.echo(str(exc), err=True)
-        raise typer.Exit(1)
+    result = rewrite_frontmatter(result, config.get("frontmatter"))
 
     resolved_assets = (
         assets_dir if assets_dir is not None else Path(f"{output.stem}_assets")

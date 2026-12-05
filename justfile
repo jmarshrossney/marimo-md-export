@@ -29,6 +29,7 @@ typecheck:
 docs:
   # Session snapshot for the molab preview; `-` because the example raises on purpose.
   -marimo export session examples/notebook.py
-  marimo-md-export examples/notebook.py docs/example.md
+  # Writes docs/example.md, the path the notebook declares in its script block.
+  marimo-md-export examples/notebook.py
   # --clean or else cli changes won't trigger a rebuild
   zensical build --clean

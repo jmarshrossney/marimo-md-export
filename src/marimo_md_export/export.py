@@ -128,11 +128,15 @@ def export_md(
         tmp.unlink(missing_ok=True)
 
 
-def _script_frontmatter(header: str) -> dict:
-    """Return the ``[tool.marimo-md-export.frontmatter]`` table from a PEP 723
-    script block, or an empty dict if there is none."""
+def read_script_config(source: str) -> dict:
+    """Return the ``[tool.marimo-md-export]`` table from a notebook's PEP 723
+    script block, or an empty dict if there is none.
+
+    Raises ``ValueError`` if the block is not valid TOML, or if the table, its
+    ``frontmatter`` sub-table or its ``output`` key has the wrong type.
+    """
     match = next(
-        (m for m in _SCRIPT_BLOCK_RE.finditer(header) if m["type"] == "script"), None
+        (m for m in _SCRIPT_BLOCK_RE.finditer(source) if m["type"] == "script"), None
     )
     if match is None:
         return {}
@@ -144,24 +148,26 @@ def _script_frontmatter(header: str) -> dict:
         metadata = tomllib.loads(content)
     except tomllib.TOMLDecodeError as exc:
         raise ValueError(f"Invalid TOML in the notebook's script block: {exc}")
-    table = metadata.get("tool", {}).get("marimo-md-export", {}).get("frontmatter")
-    if table is None:
-        return {}
-    if not isinstance(table, dict):
+    config = metadata.get("tool", {}).get("marimo-md-export", {})
+    if not isinstance(config, dict):
+        raise ValueError("[tool.marimo-md-export] must be a table")
+    if not isinstance(config.get("frontmatter", {}), dict):
         raise ValueError("[tool.marimo-md-export.frontmatter] must be a table")
-    return table
+    if not isinstance(config.get("output", ""), str):
+        raise ValueError("[tool.marimo-md-export] output must be a string")
+    return config
 
 
-def rewrite_frontmatter(md: str) -> str:
-    """Drop the ``header:`` key from the YAML frontmatter and merge in extra keys.
+def rewrite_frontmatter(md: str, extra: dict | None = None) -> str:
+    """Drop the ``header:`` key from the YAML frontmatter and merge in *extra*.
 
-    ``marimo export md`` copies the notebook's script header into ``header:``.
-    Keys under ``[tool.marimo-md-export.frontmatter]`` in its PEP 723 block are
-    merged into the frontmatter, overriding any key marimo wrote. The header
-    itself is removed, and an empty frontmatter is dropped entirely.
+    ``marimo export md`` copies the notebook's script header into ``header:``,
+    which is removed. Keys in *extra*, normally the
+    ``[tool.marimo-md-export.frontmatter]`` table, are merged in and override
+    any key marimo wrote. An empty frontmatter is dropped entirely.
 
-    Markdown without a closed, parseable frontmatter mapping, or whose
-    frontmatter has no ``header:`` key, is returned unchanged.
+    Markdown with an unclosed or unparseable frontmatter, or none, is returned
+    unchanged.
     """
     if not md.startswith("---\n"):
         return md
@@ -174,12 +180,13 @@ def rewrite_frontmatter(md: str) -> str:
         frontmatter = yaml.safe_load(md[4 : close + 1])
     except yaml.YAMLError:
         return md
-    if not isinstance(frontmatter, dict) or "header" not in frontmatter:
+    if not isinstance(frontmatter, dict):
+        return md
+    if "header" not in frontmatter and not extra:
         return md
 
-    header = frontmatter.pop("header")
-    if isinstance(header, str):
-        frontmatter.update(_script_frontmatter(header))
+    frontmatter.pop("header", None)
+    frontmatter.update(extra or {})
 
     rest = md[close + 4 :].removeprefix("\n")
     if not frontmatter:
