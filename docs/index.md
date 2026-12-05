@@ -47,6 +47,7 @@ Vega charts, Jupyter widgets, and other rich outputs cannot be rendered in stati
 These produce a placeholder comment (e.g. `<!-- unsupported output type: application/vnd.vega.v5+json -->`).
 
 `mo.ui` widgets have no working form in a static page, so sliders, buttons and the like are exported as inert markup.
+`mo.ui.table` becomes a markdown table only when given a DataFrame; given a list or dict, it is exported as that object's Python repr.
 
 **Exported documents can be large and unwieldy.**
 

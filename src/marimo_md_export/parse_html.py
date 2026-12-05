@@ -23,13 +23,11 @@
 #   application/json                    — pretty-printed JSON (dicts, lists, etc.)
 #   text/latex                          — LaTeX math (wrapped in $$ delimiters)
 #   text/csv                            — CSV data (rendered as code block)
-#   text/html                           — may contain <marimo-table> web component
+#   text/html                           — raw markup; under MARIMO_NO_JS a table is a
+#                                         plain <table> or, for non-DataFrame data, a repr
 #   text/markdown                       — rendered markdown (text/html output from mo.md)
 #   text/plain                          — plain text
 #   Unsupported types (vega, jupyter widgets, etc.) produce a placeholder comment.
-#
-# Tables are stored as <marimo-table data-data='...'> web components.
-# `data-data` is a JSON-quoted string of row objects; NaN appears literally.
 
 import ast
 import json
@@ -38,7 +36,6 @@ import re
 from html import escape, unescape
 from urllib.parse import quote as _url_quote
 
-from bs4 import BeautifulSoup
 
 from .models import ExtractedOutput
 
@@ -69,48 +66,6 @@ def _extract_session_cells_raw(html: bytes) -> str:
     return text[start:end]
 
 
-def _table_html_from_marimo_table(marimo_table_html: str) -> str:
-    """Convert a <marimo-table> web component to a plain HTML <table>."""
-    soup = BeautifulSoup(marimo_table_html, "lxml")
-    elem = soup.find("marimo-table")
-    if elem is None:
-        return marimo_table_html
-
-    data_data_attr = elem.get("data-data")
-    if not isinstance(data_data_attr, str):
-        return marimo_table_html
-    data_data = data_data_attr
-
-    field_types_raw_attr = elem.get("data-field-types")
-    if isinstance(field_types_raw_attr, str):
-        field_types_raw = field_types_raw_attr
-    else:
-        field_types_raw = "[]"
-
-    try:
-        inner = json.loads(data_data)
-        cleaned = re.sub(r'(?<!")\bNaN\b(?!")', "null", inner)
-        rows = json.loads(cleaned)
-    except (json.JSONDecodeError, AttributeError):
-        return marimo_table_html
-
-    try:
-        field_types = json.loads(field_types_raw)
-        columns = [ft[0] for ft in field_types]
-    except (json.JSONDecodeError, IndexError):
-        columns = list(rows[0].keys()) if rows else []
-
-    def _cell(v: object) -> str:
-        return "" if v is None else escape(str(v))
-
-    header = "".join(f"<th>{escape(str(col))}</th>" for col in columns)
-    body_rows = "".join(
-        "<tr>" + "".join(f"<td>{_cell(row.get(col))}</td>" for col in columns) + "</tr>"
-        for row in rows
-    )
-    return f"<table><thead><tr>{header}</tr></thead><tbody>{body_rows}</tbody></table>"
-
-
 def _html_to_plain_text(html_str: str) -> str:
     """Strip HTML markup from a string, leaving only plain text.
 
@@ -139,6 +94,8 @@ def _format_error(output: dict) -> str:
         combined = f"{ename}: {evalue}"
     return f"<pre>{escape(combined)}</pre>"
 
+
+_TAG_RE = re.compile(r"<[A-Za-z/!]")
 
 _MARIMO_TYPE_RE = re.compile(r"^text/plain(?:\+(\w+))?:(.*)$", re.DOTALL)
 
@@ -212,12 +169,13 @@ def _classify_and_build(
        ``mo.md()`` cell emits its source here, so taking it ahead of
        ``text/html`` keeps it from being wrapped in ``<pre>``. Type
        ``markdown``.
-    7. ``text/html`` → one of three shapes, decided by inspecting the payload:
+    7. ``text/html`` → one of four shapes, decided by inspecting the payload:
        a ``<pre>`` wrapper, which marimo uses for a plain value and whose
        content is a Python repr, so the quotes are stripped and the content
-       re-escaped (type ``text``); a ``<marimo-table>``, whose JSON payload
-       is rebuilt into table markup, or a plain ``<table>`` taken as-is --
-       both labelled ``table`` so ``inject`` can turn them into GFM; or
+       re-escaped (type ``text``); a bare list or dict repr with no markup,
+       which is what ``mo.ui.table`` of non-DataFrame data degrades to under
+       ``MARIMO_NO_JS``, escaped inside ``<pre>`` (type ``text``); a
+       ``<table>``, labelled ``table`` so ``inject`` can turn it into GFM; or
        anything else, passed through verbatim (type ``html``).
     8. ``text/plain`` → escaped inside ``<pre>``, with repr quotes stripped as
        above. Type ``text``.
@@ -349,9 +307,8 @@ def _classify_and_build(
                 "text",
                 f"<pre>{escape(content)}</pre>",
             )
-        if "<marimo-table" in decoded:
-            table_html = _table_html_from_marimo_table(decoded)
-            return "table", table_html
+        if decoded.startswith(("[", "{")) and not _TAG_RE.search(decoded):
+            return "text", f"<pre>{escape(decoded)}</pre>"
         if "<table" in decoded:
             return "table", html_val
         return "html", html_val
