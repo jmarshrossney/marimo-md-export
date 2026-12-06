@@ -1,3 +1,5 @@
+"""Data types shared between the parsing and injection stages."""
+
 from dataclasses import dataclass, field
 
 

@@ -94,7 +94,7 @@ Run `marimo-md-export --help`, or see the [CLI reference](cli.md), for all avail
 
 My suggestion is to add an extra build step that converts your notebook(s) before building the site (and to gitignore the outputs).
 
-For example, this project uses the following [just](https://github.com/casey/just) command to build the docs:
+For example, as a [just](https://github.com/casey/just) recipe:
 
 ```just
 docs:

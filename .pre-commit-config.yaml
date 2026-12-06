@@ -2,20 +2,20 @@ repos:
 
   - repo: https://github.com/astral-sh/uv-pre-commit
     # uv version.
-    rev: 0.11.8
+    rev: 0.13.7
     hooks:
       # Update lockfile.
       - id: uv-lock
 
   - repo: https://github.com/RobertCraigie/pyright-python
-    rev: v1.1.409
+    rev: v1.1.414
     hooks:
       - id: pyright
         pass_filenames: false
 
   - repo: https://github.com/astral-sh/ruff-pre-commit
     # Ruff version.
-    rev: v0.15.12
+    rev: v0.17.6
     hooks:
       # Run the formatter.
       - id: ruff-format
@@ -23,3 +23,11 @@ repos:
       - id: ruff-check
         args: [ --fix ]
 
+  - repo: https://github.com/jmarshrossney/desphinx
+    rev: v0.1.0
+    hooks:
+      # Rewrite reST/Sphinx markup in docstrings and comments as Markdown.
+      # The style must match `docstring_style` in zensical.toml. Quoted so
+      # that the template source is valid YAML for `pre-commit autoupdate`.
+      - id: desphinx
+        args: [ --fix, --docstring-style, "google" ]

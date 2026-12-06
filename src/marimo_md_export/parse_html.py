@@ -1,3 +1,5 @@
+"""Extract cell outputs from marimo's HTML export."""
+
 # Marimo HTML export structure (verified against marimo 0.23.3):
 #
 # The exported HTML is a SPA. Cell outputs are embedded as JSON inside a
@@ -18,16 +20,17 @@
 #       .text     — console text content
 #
 # Supported MIME types:
-#   application/vnd.marimo+mimebundle  — JSON string; may contain image/png, image/svg+xml, text/html, text/plain
-#   image/*                             — standalone image outputs (png, jpeg, svg+xml, etc.)
-#   application/json                    — pretty-printed JSON (dicts, lists, etc.)
-#   text/latex                          — LaTeX math (wrapped in $$ delimiters)
-#   text/csv                            — CSV data (rendered as code block)
-#   text/html                           — raw markup; under MARIMO_NO_JS a table is a
-#                                         plain <table> or, for non-DataFrame data, a repr;
-#                                         a plotly figure is <marimo-plotly data-figure=...>
-#   text/markdown                       — rendered markdown (text/html output from mo.md)
-#   text/plain                          — plain text
+#   application/vnd.marimo+mimebundle
+#       JSON string; may contain image/png, image/svg+xml, text/html, text/plain
+#   image/*           — standalone images (png, jpeg, svg+xml, etc.)
+#   application/json  — pretty-printed JSON (dicts, lists, etc.)
+#   text/latex        — LaTeX math (wrapped in $$ delimiters)
+#   text/csv          — CSV data (rendered as code block)
+#   text/html         — raw markup; under MARIMO_NO_JS a table is a plain <table>
+#                       or, for non-DataFrame data, a repr; a plotly figure is
+#                       <marimo-plotly data-figure=...>
+#   text/markdown     — rendered markdown (text/html output from mo.md)
+#   text/plain        — plain text
 #   Unsupported types (vega, jupyter widgets, etc.) produce a placeholder comment.
 
 import ast
@@ -36,7 +39,7 @@ import json
 import pprint
 import re
 from collections.abc import Iterator
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from html import escape, unescape
 from typing import Any
 from urllib.parse import quote as _url_quote
@@ -70,6 +73,10 @@ def _extract_session_cells_raw(html: bytes) -> str:
         return "[]"
 
     return text[start:end]
+
+
+def _img(src: str, alt: str) -> str:
+    return f'<img src="{escape(src, quote=True)}" alt="{escape(alt, quote=True)}">'
 
 
 def _html_to_plain_text(html_str: str) -> str:
@@ -276,7 +283,7 @@ def _classify_and_build(
                         val = f"data:image/svg+xml,{_url_quote(val, safe='')}"
                     return (
                         "figure",
-                        f'<img src="{escape(val, quote=True)}" alt="{escape(mime_key.split("/")[1], quote=True)}">',
+                        _img(val, mime_key.split("/")[1]),
                     )
                 if mime_key == "text/html":
                     return "html", _html_block(val)
@@ -303,7 +310,7 @@ def _classify_and_build(
             fmt = mime_type.split("/")[1]
             return (
                 "figure",
-                f'<img src="{escape(img_val, quote=True)}" alt="{escape(fmt, quote=True)}">',
+                _img(img_val, fmt),
             )
 
     json_val = data.get("application/json")
@@ -365,10 +372,8 @@ def _classify_and_build(
                 and content.endswith(("'", '"'))
                 and len(content) >= 2
             ):
-                try:
+                with suppress(ValueError, SyntaxError):
                     content = ast.literal_eval(content)
-                except (ValueError, SyntaxError):
-                    pass
                 if isinstance(content, str):
                     return (
                         "text",
@@ -393,10 +398,8 @@ def _classify_and_build(
             and plain.endswith(("'", '"'))
             and len(plain) >= 2
         ):
-            try:
+            with suppress(ValueError, SyntaxError):
                 plain = ast.literal_eval(plain)
-            except (ValueError, SyntaxError):
-                pass
         return (
             "text",
             f"<pre>{escape(plain)}</pre>",
@@ -475,9 +478,7 @@ def _collect_outputs(cells: list[Any]) -> dict[str, ExtractedOutput]:
             data = c.get("data", "")
             if mimetype.startswith("image/") and data:
                 fmt = mimetype.split("/")[1]
-                media_parts.append(
-                    f'<img src="{escape(data, quote=True)}" alt="{escape(fmt, quote=True)}">'
-                )
+                media_parts.append(_img(data, fmt))
         media_html = "\n".join(media_parts)
 
         output_parts: list[tuple[str, str]] = []

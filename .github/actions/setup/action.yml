@@ -1,0 +1,8 @@
+# Run by every job of the template's workflows after checkout.
+name: setup
+description: Install the system dependencies the example notebook needs.
+runs:
+  using: composite
+  steps:
+    # The example notebook renders graphviz graphs; their tests skip without `dot`.
+    - uses: ts-graphviz/setup-graphviz@v2

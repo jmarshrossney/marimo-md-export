@@ -1,6 +1,7 @@
 import shutil
-import pytest
 from pathlib import Path
+
+import pytest
 
 _HAVE_GRAPHVIZ = shutil.which("dot") is not None
 

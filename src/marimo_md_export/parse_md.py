@@ -1,3 +1,5 @@
+"""Find the code cells in marimo's markdown export."""
+
 import ast
 import hashlib
 import re

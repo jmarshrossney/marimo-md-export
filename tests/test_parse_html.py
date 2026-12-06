@@ -9,9 +9,9 @@ that is easy to get wrong.
 import hashlib
 import json
 import sys
+from html import escape
 
 import pytest
-from html import escape
 
 from marimo_md_export.models import Cell
 from marimo_md_export.parse_html import check_errors, extract_outputs
@@ -233,7 +233,7 @@ def test_console_stdout_extracted():
     results = extract_outputs(html)
     assert len(results) == 1
     out = results[_md5(code.strip())]
-    assert "<pre>hello\n</pre>" == out.console_html
+    assert out.console_html == "<pre>hello\n</pre>"
     assert out.raw_html == ""
 
 
@@ -250,7 +250,7 @@ def test_console_and_cell_output_combined():
     html = _make_html([cell])
     results = extract_outputs(html)
     out = results[_md5(code.strip())]
-    assert "<pre>hi\n</pre>" == out.console_html
+    assert out.console_html == "<pre>hi\n</pre>"
     assert out.output_type == "figure"
     assert _PNG_DATA in out.raw_html
 
@@ -319,7 +319,7 @@ def test_stream_media_with_stdout():
     html = _make_html([cell])
     results = extract_outputs(html)
     out = results[_md5(code.strip())]
-    assert "<pre>hi\n</pre>" == out.console_html
+    assert out.console_html == "<pre>hi\n</pre>"
     assert "<img" in out.media_html
 
 
@@ -472,7 +472,7 @@ def test_cells_json_decode_error():
     """
     html_bytes = f"""<!DOCTYPE html><html><head></head><body>
     <script data-marimo="true">{script}</script>
-    </body></html>""".encode("utf-8")
+    </body></html>""".encode()
     results = extract_outputs(html_bytes)
     assert results == {}
 
@@ -510,7 +510,7 @@ def test_cell_id_extracted():
     html = _make_html([_figure_cell(code)])
     results = extract_outputs(html)
     assert len(results) == 1
-    out = list(results.values())[0]
+    out = next(iter(results.values()))
     assert out.cell_id == "aaa"
 
 
@@ -602,7 +602,7 @@ def test_json_combined_with_console():
     html = _make_html([cell])
     results = extract_outputs(html)
     out = results[_md5(code.strip())]
-    assert "<pre>hi\n</pre>" == out.console_html
+    assert out.console_html == "<pre>hi\n</pre>"
     assert out.output_type == "json"
 
 
@@ -703,7 +703,7 @@ def test_error_with_console_output():
     html = _make_html([cell])
     results = extract_outputs(html)
     out = results[_md5(code.strip())]
-    assert "<pre>before\n</pre>" == out.console_html
+    assert out.console_html == "<pre>before\n</pre>"
     assert out.output_type == "error"
 
 
@@ -721,7 +721,7 @@ def test_stdout_and_stderr_both_captured():
     html = _make_html([cell])
     results = extract_outputs(html)
     out = results[_md5(code.strip())]
-    assert "<pre>out\n</pre>" == out.console_html
+    assert out.console_html == "<pre>out\n</pre>"
     assert "err" in out.stderr_html
     assert 'class="stderr"' in out.stderr_html
     assert out.raw_html == ""

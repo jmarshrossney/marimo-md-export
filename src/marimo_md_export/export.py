@@ -1,3 +1,5 @@
+"""Run marimo's markdown and HTML exports, and read the notebook's script block."""
+
 import os
 import re
 import subprocess
@@ -91,7 +93,7 @@ def export_html(
             raise RuntimeError(
                 f"marimo export html timed out after {timeout}s.\n"
                 "Try passing --sandbox to run in an isolated environment."
-            )
+            ) from None
         if result.returncode not in (0, 1):
             raise RuntimeError(f"marimo export html failed:\n{result.stderr}")
         html = tmp.read_bytes()
@@ -107,6 +109,11 @@ def export_md(
     sandbox: bool = False,
     timeout: int | None = 120,
 ) -> str:
+    """Run ``marimo export md`` on *notebook* and return the markdown.
+
+    marimo does not run the notebook for this export. Raises ``RuntimeError`` if
+    the export fails or times out.
+    """
     with tempfile.NamedTemporaryFile(suffix=".md", delete=False) as f:
         tmp = Path(f.name)
     try:
@@ -123,7 +130,7 @@ def export_md(
             raise RuntimeError(
                 f"marimo export md timed out after {timeout}s.\n"
                 "Try passing --sandbox to run in an isolated environment."
-            )
+            ) from None
         if result.returncode not in (0, 1):
             raise RuntimeError(f"marimo export md failed:\n{result.stderr}")
         md = tmp.read_text(encoding="utf-8")
@@ -135,8 +142,9 @@ def export_md(
 
 
 def read_script_config(source: str) -> dict:
-    """Return the ``[tool.marimo-md-export]`` table from a notebook's PEP 723
-    script block, or an empty dict if there is none.
+    """Return the ``[tool.marimo-md-export]`` table from a notebook's script block.
+
+    The block is the PEP 723 ``script`` block; with none, return an empty dict.
 
     Raises ``ValueError`` if the block is not valid TOML, or if the table, its
     ``frontmatter`` sub-table or its ``output`` key has the wrong type, or if
@@ -154,7 +162,7 @@ def read_script_config(source: str) -> dict:
     try:
         metadata = tomllib.loads(content)
     except tomllib.TOMLDecodeError as exc:
-        raise ValueError(f"Invalid TOML in the notebook's script block: {exc}")
+        raise ValueError(f"Invalid TOML in the notebook's script block: {exc}") from exc
     config = metadata.get("tool", {}).get("marimo-md-export", {})
     if not isinstance(config, dict):
         raise ValueError("[tool.marimo-md-export] must be a table")

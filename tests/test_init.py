@@ -13,20 +13,12 @@ def test_version_exported():
     )
 
 
-def test_init_main():
+def test_init_main(monkeypatch):
     from marimo_md_export import main
 
-    # Calling main() with --help should exit with code 0
-    # We need to mock sys.argv to pass --help
+    monkeypatch.setattr(sys, "argv", ["marimo_md_export", "--help"])
     with pytest.raises(SystemExit) as exc_info:
-        import sys
-
-        original_argv = sys.argv
-        sys.argv = ["marimo_md_export", "--help"]
-        try:
-            main()
-        finally:
-            sys.argv = original_argv
+        main()
     assert exc_info.value.code == 0
 
 

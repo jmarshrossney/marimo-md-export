@@ -1,0 +1,20 @@
+# Changes here will be overwritten by Copier; NEVER EDIT MANUALLY
+# Commit this file: `copier update` reads it to replay your answers.
+_commit: v0.5.3
+_src_path: gh:jmarshrossney/python-package-template
+author_email: 17361029+jmarshrossney@users.noreply.github.com
+author_name: Joe Marsh Rossney
+copyright_holder: Joe Marsh Rossney
+docstring_style: google
+github_owner: jmarshrossney
+kind: software
+package_name: marimo_md_export
+project_description: A minimal solution for exporting marimo notebooks to markdown
+    *with* rendered HTML outputs, designed for mkdocs/zensical sites.
+project_name: marimo-md-export
+release: pypi
+repo_name: marimo-md-export
+with_docs: true
+with_license: true
+with_marimo: true
+with_maths: true
