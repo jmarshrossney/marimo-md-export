@@ -54,6 +54,9 @@ Rendering needs a Chromium-based browser (Chrome, Chromium, Edge, Brave or Vival
 If yours is not found, point `BROWSER_PATH` at it, or run `kaleido_get_chrome` to download one.
 Without the extra, each plotly figure is replaced by a placeholder comment.
 
+The exported figures are static, and will stay that way: interactivity depends on the site's theme and JavaScript, which is out of scope here.
+For interactive figures, use [`mkdocs-marimo`](https://marimo-team.github.io/mkdocs-marimo/), or link to the live notebook with an [Open in molab badge](example.md#open-in-molab-badge).
+
 ## Usage
 
 ### Write your notebook
