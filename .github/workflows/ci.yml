@@ -74,8 +74,6 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - run: uv sync --group dev --locked
       - run: uv run just test-cov
-      # Neither linting nor the docs export fails on a notebook that raises.
-      - run: uv run just check-notebooks
 
   smoke:
     # Install the built wheel rather than the source tree, so a file missing

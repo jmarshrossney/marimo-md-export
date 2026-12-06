@@ -2,7 +2,7 @@ set positional-arguments
 set script-interpreter := ["bash", "-euo", "pipefail"]
 
 # The quick check suite.
-_: lint typecheck test check-notebooks docs
+_: lint typecheck test docs
 
 # `marimo check --fix` can strand an import, so it runs before `ruff check --fix`
 # removes it. It is given only the notebooks: it fails on any other `.py` file.
@@ -36,12 +36,6 @@ check-canonical:
   marimo check --fix $nbs
   git diff --exit-code -- $nbs
 
-[doc('Run notebooks, or all if none given')]
-[group('check')]
-[arg('paths', pattern='\S+\.py')]
-check-notebooks *paths:
-  uv run --quiet --script dev/notebooks.py check "$@"
-
 # Type-check with pyright
 [group('check')]
 typecheck:
@@ -67,6 +61,12 @@ doctest:
 [arg('path', pattern='\S+\.py')]
 edit path:
   uv run --quiet --script dev/notebooks.py edit "$1"
+
+# Run a notebook as a script
+[group('notebooks')]
+[arg('path', pattern='\S+\.py')]
+run-notebook path:
+  uv run --quiet --script dev/notebooks.py script "$1"
 
 # Create a notebook
 [group('notebooks')]

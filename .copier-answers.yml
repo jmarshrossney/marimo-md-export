@@ -1,6 +1,6 @@
 # Changes here will be overwritten by Copier; NEVER EDIT MANUALLY
 # Commit this file: `copier update` reads it to replay your answers.
-_commit: v0.5.2
+_commit: v0.5.3
 _src_path: gh:jmarshrossney/python-package-template
 author_email: 17361029+jmarshrossney@users.noreply.github.com
 author_name: Joe Marsh Rossney

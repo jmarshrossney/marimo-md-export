@@ -32,7 +32,7 @@ If your problem would disappear under that design, comment on #9 saying so and l
 
 ```sh
 uv sync      # install
-just         # lint, typecheck, test, run notebooks, build docs
+just         # lint, typecheck, test, build docs
 just -l      # list tasks
 ```
 
