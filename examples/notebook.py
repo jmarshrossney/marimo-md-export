@@ -6,6 +6,8 @@
 #     "numpy==2.4.4",
 #     "pandas==3.0.2",
 #     "graphviz",
+#     "kaleido==1.5.2",
+#     "plotly==7.2.0",
 # ]
 #
 # [tool.marimo-md-export]
@@ -66,6 +68,25 @@ def _(np, plt):
     ax.legend()
     fig
     return (x,)
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md("""
+    Plotly figures are rasterised to PNG, provided the `plotly` extra is installed (`marimo-md-export[plotly]`).
+    The exported image is static, so hover, zoom and the other interactive features are lost.
+    """)
+
+
+@app.cell
+def _(np, x):
+    import plotly.graph_objects as go
+
+    pfig = go.Figure()
+    pfig.add_scatter(x=x, y=np.sin(x), name="sin(x)")
+    pfig.add_scatter(x=x, y=np.exp(-x / 6) * np.sin(x), name="damped", line_dash="dash")
+    pfig.update_layout(width=700, height=300, margin=dict(l=40, r=20, t=20, b=40))
+    pfig
 
 
 @app.cell(hide_code=True)
