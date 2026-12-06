@@ -432,6 +432,7 @@ app = marimo.App()
 
 @app.cell
 def _():
+    {marker}
     raise ValueError("deliberate")
     return
 
@@ -441,44 +442,39 @@ if __name__ == "__main__":
 """
 
 
-class TestAllowErrors:
+class TestRaisesMarker:
     """Runs real marimo exports of a notebook with a cell that raises."""
 
-    def _notebook(self, tmp_path: Path, allow_errors: bool | None = None) -> Path:
-        header = ""
-        if allow_errors is not None:
-            value = str(allow_errors).lower()
-            header = (
-                "# /// script\n# [tool.marimo-md-export]\n"
-                f"# allow-errors = {value}\n# ///\n\n"
-            )
+    def _export(self, tmp_path: Path, marker: str = "", header: str = ""):
         notebook = tmp_path / "raises.py"
-        notebook.write_text(_RAISING_NOTEBOOK.format(header=header))
-        return notebook
-
-    def test_fails_by_default(self, tmp_path):
+        notebook.write_text(_RAISING_NOTEBOOK.format(header=header, marker=marker))
         output = tmp_path / "out.md"
-        result = runner.invoke(app, [str(self._notebook(tmp_path)), str(output)])
+        return runner.invoke(app, [str(notebook), str(output)]), output
+
+    def test_unmarked_fails(self, tmp_path):
+        result, output = self._export(tmp_path)
         assert result.exit_code == 1
-        assert "--allow-errors" in result.stderr
+        assert "cell 1 raised ValueError: deliberate" in result.stderr
         assert not output.exists()
 
-    def test_flag_allows(self, tmp_path):
-        output = tmp_path / "out.md"
-        result = runner.invoke(
-            app, [str(self._notebook(tmp_path)), str(output), "--allow-errors"]
-        )
+    @pytest.mark.parametrize("marker", ["# @raises", "# @raises ValueError"])
+    def test_marked_passes(self, tmp_path, marker):
+        result, output = self._export(tmp_path, marker)
         assert result.exit_code == 0, result.output
-        assert "ValueError: deliberate" in output.read_text()
+        md = output.read_text()
+        assert marker in md
+        assert "ValueError: deliberate" in md
 
-    def test_script_block_allows(self, tmp_path):
-        output = tmp_path / "out.md"
-        notebook = self._notebook(tmp_path, allow_errors=True)
-        result = runner.invoke(app, [str(notebook), str(output)])
-        assert result.exit_code == 0, result.output
-
-    def test_flag_overrides_script_block(self, tmp_path):
-        output = tmp_path / "out.md"
-        notebook = self._notebook(tmp_path, allow_errors=True)
-        result = runner.invoke(app, [str(notebook), str(output), "--no-allow-errors"])
+    def test_wrong_type_fails(self, tmp_path):
+        result, output = self._export(tmp_path, "# @raises KeyError")
         assert result.exit_code == 1
+        assert "should raise KeyError but raised ValueError" in result.stderr
+        assert not output.exists()
+
+    def test_allow_errors_rejected(self, tmp_path):
+        header = (
+            "# /// script\n# [tool.marimo-md-export]\n# allow-errors = true\n# ///\n\n"
+        )
+        result, output = self._export(tmp_path, header=header)
+        assert result.exit_code == 1
+        assert "allow-errors was removed" in result.stderr

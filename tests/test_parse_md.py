@@ -50,6 +50,20 @@ def test_suppress_anywhere_in_cell():
     assert cells[0].suppressed is True
 
 
+@pytest.mark.parametrize(
+    ("source", "raises"),
+    [
+        ("x = 1", None),
+        ("# @raises\nraise ValueError()", ""),
+        ("#@raises ValueError\nraise ValueError()", "ValueError"),
+        ("raise E()  # @raises mod.E", "mod.E"),
+        ("# @raisesValueError\nx = 1", None),
+    ],
+)
+def test_raises_marker(source, raises):
+    assert collect_cells(_block(source))[0].raises == raises
+
+
 def test_hash_stability():
     source = "x = 42"
     h1 = collect_cells(_block(source))[0].source_hash

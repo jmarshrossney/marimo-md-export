@@ -2,7 +2,7 @@
   "version": "1",
   "metadata": {
     "marimo_version": "0.26.0",
-    "script_metadata_hash": "c30ef87f014207bb76f5b20cc3824dc3"
+    "script_metadata_hash": "89ced867bf4dbdb2a696aac7272b7439"
   },
   "cells": [
     {
@@ -274,12 +274,12 @@
     },
     {
       "id": "DnEU",
-      "code_hash": "4b33b492c89829b819c33271bf817248",
+      "code_hash": "f90fa62a93cf2c5a4efe9925b1c56581",
       "outputs": [
         {
           "type": "data",
           "data": {
-            "text/markdown": "## Errors\n\nCells that raise exceptions produce error output with traceback."
+            "text/markdown": "## Errors\n\nCells that raise exceptions produce error output with traceback.\nA cell that raises on purpose is marked with `# @raises`, optionally naming the exception; any other cell that raises fails the export."
           }
         }
       ],
@@ -287,25 +287,25 @@
     },
     {
       "id": "ulZA",
-      "code_hash": "3cdad2f7230ac088b8ca8a292a01e64c",
+      "code_hash": "342f4149cb890214325dfc44fccb9425",
       "outputs": [
         {
           "type": "error",
           "ename": "ValueError",
           "evalue": "This cell demonstrates error output handling",
           "traceback": [
-            "<span class=\"codehilite\"><div class=\"highlight\"><pre><span></span><span class=\"gt\">Traceback (most recent call last):</span>\n  File <span class=\"nb\">\"/tmp/marimo_1275832/__marimo__cell_ulZA_.py\"</span>, line <span class=\"m\">1</span>, in <span class=\"n\">&lt;module&gt;</span>\n<span class=\"w\">    </span><span class=\"k\">raise</span> <span class=\"ne\">ValueError</span><span class=\"p\">(</span><span class=\"s2\">\"This cell demonstrates error output handling\"</span><span class=\"p\">)</span>\n<span class=\"gr\">ValueError</span>: <span class=\"n\">This cell demonstrates error output handling</span>\n</pre></div>\n</span>"
+            "<span class=\"codehilite\"><div class=\"highlight\"><pre><span></span><span class=\"gt\">Traceback (most recent call last):</span>\n  File <span class=\"nb\">\"/tmp/marimo_1296648/__marimo__cell_ulZA_.py\"</span>, line <span class=\"m\">2</span>, in <span class=\"n\">&lt;module&gt;</span>\n<span class=\"w\">    </span><span class=\"k\">raise</span> <span class=\"ne\">ValueError</span><span class=\"p\">(</span><span class=\"s2\">\"This cell demonstrates error output handling\"</span><span class=\"p\">)</span>\n<span class=\"gr\">ValueError</span>: <span class=\"n\">This cell demonstrates error output handling</span>\n</pre></div>\n</span>"
           ],
-          "code": "raise ValueError(\"This cell demonstrates error output handling\")"
+          "code": "# @raises ValueError\nraise ValueError(\"This cell demonstrates error output handling\")"
         }
       ],
       "console": [
         {
           "type": "stream",
           "name": "stderr",
-          "text": "<span class=\"codehilite\"><div class=\"highlight\"><pre><span></span><span class=\"gt\">Traceback (most recent call last):</span>\n  File <span class=\"nb\">\"/tmp/marimo_1275832/__marimo__cell_ulZA_.py\"</span>, line <span class=\"m\">1</span>, in <span class=\"n\">&lt;module&gt;</span>\n<span class=\"w\">    </span><span class=\"k\">raise</span> <span class=\"ne\">ValueError</span><span class=\"p\">(</span><span class=\"s2\">\"This cell demonstrates error output handling\"</span><span class=\"p\">)</span>\n<span class=\"gr\">ValueError</span>: <span class=\"n\">This cell demonstrates error output handling</span>\n</pre></div>\n</span>",
+          "text": "<span class=\"codehilite\"><div class=\"highlight\"><pre><span></span><span class=\"gt\">Traceback (most recent call last):</span>\n  File <span class=\"nb\">\"/tmp/marimo_1296648/__marimo__cell_ulZA_.py\"</span>, line <span class=\"m\">2</span>, in <span class=\"n\">&lt;module&gt;</span>\n<span class=\"w\">    </span><span class=\"k\">raise</span> <span class=\"ne\">ValueError</span><span class=\"p\">(</span><span class=\"s2\">\"This cell demonstrates error output handling\"</span><span class=\"p\">)</span>\n<span class=\"gr\">ValueError</span>: <span class=\"n\">This cell demonstrates error output handling</span>\n</pre></div>\n</span>",
           "mimetype": "application/vnd.marimo+traceback",
-          "code": "raise ValueError(\"This cell demonstrates error output handling\")"
+          "code": "# @raises ValueError\nraise ValueError(\"This cell demonstrates error output handling\")"
         }
       ]
     },
