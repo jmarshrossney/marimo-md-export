@@ -10,8 +10,6 @@
 #
 # [tool.marimo-md-export]
 # output = "docs/example.md"
-# # One cell raises on purpose, to show error output.
-# allow-errors = true
 #
 # [tool.marimo-md-export.frontmatter]
 # description = "A proof of principle for marimo-md-export."
@@ -241,11 +239,13 @@ def _(mo):
     ## Errors
 
     Cells that raise exceptions produce error output with traceback.
+    A cell that raises on purpose is marked with `# @raises`, optionally naming the exception; any other cell that raises fails the export.
     """)
 
 
 @app.cell
 def _():
+    # @raises ValueError
     raise ValueError("This cell demonstrates error output handling")
 
 

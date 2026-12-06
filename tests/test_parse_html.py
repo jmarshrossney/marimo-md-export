@@ -13,7 +13,8 @@ from html import escape
 
 import pytest
 
-from marimo_md_export.parse_html import extract_outputs
+from marimo_md_export.models import Cell
+from marimo_md_export.parse_html import check_errors, extract_outputs
 
 
 def _marimo_attr(value: str) -> str:
@@ -1256,3 +1257,62 @@ def test_plotly_renders_with_kaleido():
     if "ChromeNotFoundError" in out.raw_html:
         pytest.skip("kaleido needs Chrome")
     assert out.raw_html.startswith('<img src="data:image/png;base64,iVBORw0KGgo')
+
+
+def _session_cell(code: str, error: tuple[str, str] | None = None) -> dict:
+    """A session cell; *error* is (ename, evalue), as marimo 0.23 writes it."""
+    outputs = []
+    if error is not None:
+        ename, evalue = error
+        outputs = [{"type": "error", "ename": ename, "evalue": evalue, "code": code}]
+    return {"id": "c", "code_hash": _md5(code), "outputs": outputs, "console": []}
+
+
+def _cell(code: str, raises: str | None = None) -> Cell:
+    return Cell(source=code, source_hash=_md5(code), block_text="", raises=raises)
+
+
+_ANCESTOR = ("Ancestor raised", "An ancestor raised an exception (KeyError): ")
+
+
+class TestCheckErrors:
+    def test_no_errors(self):
+        html = _make_html([_session_cell("x = 1")])
+        assert check_errors(html, [_cell("x = 1")]) == []
+
+    def test_unmarked_error(self):
+        html = _make_html(
+            [_session_cell("x = 1"), _session_cell("b", ("KeyError", "'b'"))]
+        )
+        assert check_errors(html, [_cell("x = 1"), _cell("b")]) == [
+            "cell 2 raised KeyError: 'b'"
+        ]
+
+    def test_marked_error(self):
+        html = _make_html([_session_cell("a", ("ValueError", "v"))])
+        assert check_errors(html, [_cell("a", "")]) == []
+        assert check_errors(html, [_cell("a", "ValueError")]) == []
+
+    def test_wrong_type(self):
+        html = _make_html([_session_cell("a", ("ValueError", "v"))])
+        assert check_errors(html, [_cell("a", "KeyError")]) == [
+            "cell 1 should raise KeyError but raised ValueError: v"
+        ]
+
+    def test_marked_but_did_not_raise(self):
+        html = _make_html([_session_cell("a")])
+        assert check_errors(html, [_cell("a", "KeyError")]) == [
+            "cell 1 is marked `# @raises KeyError` but did not raise"
+        ]
+        assert check_errors(html, [_cell("a", "")]) == [
+            "cell 1 is marked `# @raises` but did not raise"
+        ]
+
+    def test_descendant_of_marked_cell_fails(self):
+        html = _make_html(
+            [_session_cell("a", ("KeyError", "'x'")), _session_cell("b", _ANCESTOR)]
+        )
+        problems = check_errors(html, [_cell("a", "KeyError"), _cell("b")])
+        assert problems == [
+            "cell 2 raised Ancestor raised: An ancestor raised an exception (KeyError):"
+        ]

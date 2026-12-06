@@ -8,7 +8,6 @@ from unittest.mock import patch
 import pytest
 
 from marimo_md_export.export import (
-    CellErrorsError,
     _run_with_visible_output,
     export_html,
     export_md,
@@ -45,23 +44,12 @@ def _cell_errors_result(cmd, **kwargs) -> subprocess.CompletedProcess[str]:
     )
 
 
-def test_export_html_cell_errors_raise():
-    with (
-        patch(
-            "marimo_md_export.export._run_with_visible_output",
-            side_effect=_cell_errors_result,
-        ),
-        pytest.raises(CellErrorsError),
-    ):
-        export_html(Path("notebook.py"))
-
-
-def test_export_html_cell_errors_allowed():
+def test_export_html_cell_errors_return_html():
     with patch(
         "marimo_md_export.export._run_with_visible_output",
         side_effect=_cell_errors_result,
     ):
-        assert export_html(Path("notebook.py"), allow_errors=True) == b"<html></html>"
+        assert export_html(Path("notebook.py")) == b"<html></html>"
 
 
 def test_export_md_error_raises():
@@ -301,14 +289,10 @@ class TestReadScriptConfig:
         with pytest.raises(ValueError, match="frontmatter\\] must be a table"):
             read_script_config(self._source('tool.marimo-md-export.frontmatter = "x"'))
 
-    def test_reads_allow_errors(self):
-        source = self._source("tool.marimo-md-export.allow-errors = true")
-        assert read_script_config(source) == {"allow-errors": True}
-
-    def test_non_bool_allow_errors_raises(self):
-        with pytest.raises(ValueError, match="allow-errors must be a boolean"):
+    def test_removed_allow_errors_raises(self):
+        with pytest.raises(ValueError, match="allow-errors was removed"):
             read_script_config(
-                self._source('tool.marimo-md-export.allow-errors = "yes"')
+                self._source("tool.marimo-md-export.allow-errors = true")
             )
 
     def test_non_string_output_raises(self):

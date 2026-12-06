@@ -13,6 +13,7 @@ _BLOCK_RE = re.compile(r"(`{3,})python \{\.marimo[^}]*\}\n(.*?\n)\1", re.DOTALL)
 _SUPPRESS_RE = re.compile(r"#\s*@suppress")
 _SCROLL_RE = re.compile(r"#\s*@scroll")
 _WRAP_RE = re.compile(r"#\s*@wrap")
+_RAISES_RE = re.compile(r"#\s*@raises\b[ \t]*([\w.]*)")
 # The literal `hide_code="true"` is pinned to marimo's current export format
 # (observed on 0.23.x). A future bare or differently-quoted attribute would
 # silently no-op this detection.
@@ -75,6 +76,7 @@ def collect_cells(md: str) -> list[Cell]:
         source = block_match.group(2)
 
         suppressed = _SUPPRESS_RE.search(source) is not None
+        raises = m[1] if (m := _RAISES_RE.search(source)) else None
 
         # Only inspect the fence header line, not the whole block: a cell whose
         # source contains the literal string would otherwise be a false positive.
@@ -101,6 +103,7 @@ def collect_cells(md: str) -> list[Cell]:
                 hide_code=hide_code,
                 overflow=overflow,
                 is_mo_md=_is_mo_md(source),
+                raises=raises,
             )
         )
 

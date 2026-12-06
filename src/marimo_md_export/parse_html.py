@@ -46,7 +46,7 @@ from urllib.parse import quote as _url_quote
 
 from bs4 import BeautifulSoup
 
-from .models import ExtractedOutput
+from .models import Cell, ExtractedOutput
 
 _SESSION_CELLS_RE = re.compile(
     r'"session"\s*:\s*\{"cells"\s*:\s*\[',
@@ -510,3 +510,35 @@ def _collect_outputs(cells: list[Any]) -> dict[str, ExtractedOutput]:
         )
 
     return results
+
+
+def check_errors(html: bytes, cells: list[Cell]) -> list[str]:
+    """Return a message for each cell whose errors do not match its marker.
+
+    A cell marked ``# @raises`` must raise, and ``# @raises Type`` must raise
+    ``Type``; any other cell must not raise. A cell whose ancestor raised
+    reports an error of its own, so it fails unless it is marked too. Cells
+    are numbered from 1 in notebook order.
+    """
+    markers = {c.source_hash: c.raises for c in cells}
+    try:
+        session = json.loads(_extract_session_cells_raw(html))
+    except json.JSONDecodeError:
+        return []
+    problems = []
+    for i, cell in enumerate(session, start=1):
+        expected = markers.get(cell.get("code_hash"))
+        error = next(
+            (o for o in cell.get("outputs", []) if o.get("type") == "error"), None
+        )
+        if error is None:
+            if expected is not None:
+                marker = f"@raises {expected}".rstrip()
+                problems.append(f"cell {i} is marked `# {marker}` but did not raise")
+            continue
+        raised = f"{error.get('ename', 'Error')}: {error.get('evalue', '')}".rstrip()
+        if expected is None:
+            problems.append(f"cell {i} raised {raised}")
+        elif expected and error.get("ename") != expected:
+            problems.append(f"cell {i} should raise {expected} but raised {raised}")
+    return problems

@@ -14,6 +14,8 @@ class Cell:
     hide_code: bool = False
     overflow: str | None = None
     is_mo_md: bool = False
+    # From `# @raises [Type]`: None if unmarked, "" if any exception will do.
+    raises: str | None = None
 
 
 @dataclass

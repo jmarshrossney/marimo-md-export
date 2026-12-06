@@ -131,17 +131,19 @@ This keeps where a page appears in the docs independent of where its notebook li
 By default, a cell that raises an exception fails the export: the command exits 1 and writes nothing.
 This stops a broken notebook from quietly publishing a traceback.
 
-For a notebook that raises on purpose, for example to document an error, pass `--allow-errors`, or set it in the script block:
+To show error output on purpose, mark the cell that raises with `# @raises`, optionally naming the exception:
 
 ```python
-# /// script
-# [tool.marimo-md-export]
-# allow-errors = true
-# ///
+@app.cell
+def _():
+    # @raises ValueError
+    raise ValueError("bad input")
 ```
 
-The page is then written with each traceback rendered as the cell's output.
-`--no-allow-errors` overrides the script block.
+The traceback is then rendered as the cell's output.
+The marker is strict: the export also fails if a marked cell does not raise, or raises a different exception than the one named.
+Cells that depend on one that raised report an error of their own, so they fail the export unless marked too; a cell that raises on purpose is best kept to defining nothing.
+Like the other markers, `# @raises` stays in the code shown on the page.
 
 ## Front matter
 

@@ -2,7 +2,7 @@
   "version": "1",
   "metadata": {
     "marimo_version": "0.26.0",
-    "script_metadata_hash": "c30ef87f014207bb76f5b20cc3824dc3"
+    "script_metadata_hash": "89ced867bf4dbdb2a696aac7272b7439"
   },
   "cells": [
     {
@@ -12,7 +12,7 @@
         {
           "type": "data",
           "data": {
-            "text/markdown": "# Example notebook\n\nThis notebook serves as a proof of principle for `marimo-md-export`.\n\nYou can view the original notebook at [`examples/notebook.py`](https://github.com/jmarshrossney/marimo-md-export/blob/main/examples/notebook.py).\nIt is converted to this page by `just docs-notebooks`, which runs `marimo-md-export` through [`dev/notebooks.py`](https://github.com/jmarshrossney/marimo-md-export/blob/main/dev/notebooks.py)."
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h1 id=\"example-notebook\">Example notebook</h1>\n<span class=\"paragraph\">This notebook serves as a proof of principle for <code>marimo-md-export</code>.</span>\n<span class=\"paragraph\">You can view the original notebook at <a href=\"https://github.com/jmarshrossney/marimo-md-export/blob/main/examples/notebook.py\" rel=\"noopener noreferrer\" target=\"_blank\"><code>examples/notebook.py</code></a>.\nIt is converted to this page by <code>just docs-notebooks</code>, which runs <code>marimo-md-export</code> through <a href=\"https://github.com/jmarshrossney/marimo-md-export/blob/main/dev/notebooks.py\" rel=\"noopener noreferrer\" target=\"_blank\"><code>dev/notebooks.py</code></a>.</span></span>"
           }
         }
       ],
@@ -38,7 +38,7 @@
         {
           "type": "data",
           "data": {
-            "text/markdown": "## Figures\n\nBy default, figures are written to the output's assets directory as image files.\nPass `--self-contained` to embed them directly in the markdown as base64 data URIs."
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"figures\">Figures</h2>\n<span class=\"paragraph\">By default, figures are written to the output's assets directory as image files.\nPass <code>--self-contained</code> to embed them directly in the markdown as base64 data URIs.</span></span>"
           }
         }
       ],
@@ -64,7 +64,7 @@
         {
           "type": "data",
           "data": {
-            "text/markdown": "## Tables"
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"tables\">Tables</h2></span>"
           }
         }
       ],
@@ -77,7 +77,7 @@
         {
           "type": "data",
           "data": {
-            "text/html": "<table border=\"1\" class=\"dataframe\"><thead><tr style=\"text-align: right;\"><th></th><th>Quantity</th><th>sin(x)</th><th>damped</th></tr></thead><tbody><tr><th>0</th><td>Mean</td><td>0.0</td><td>0.0677</td></tr><tr><th>1</th><td>Variance</td><td>0.5</td><td>0.1094</td></tr><tr><th>2</th><td>Skewness</td><td>0.0</td><td>NaN</td></tr></tbody></table>"
+            "text/html": "<marimo-ui-element object-id='PKri-0' random-id='35efa5d4-5f34-5a2f-8f04-384f654b11c5'><marimo-table data-initial-value='&#91;&#93;' data-label='null' data-data='&quot;&#91;{&#92;&quot;Quantity&#92;&quot;:&#92;&quot;Mean&#92;&quot;,&#92;&quot;sin(x)&#92;&quot;:0.0,&#92;&quot;damped&#92;&quot;:0.0677},{&#92;&quot;Quantity&#92;&quot;:&#92;&quot;Variance&#92;&quot;,&#92;&quot;sin(x)&#92;&quot;:0.5,&#92;&quot;damped&#92;&quot;:0.1094},{&#92;&quot;Quantity&#92;&quot;:&#92;&quot;Skewness&#92;&quot;,&#92;&quot;sin(x)&#92;&quot;:0.0,&#92;&quot;damped&#92;&quot;:NaN}&#93;&quot;' data-total-rows='3' data-total-columns='3' data-max-columns='50' data-banner-text='&quot;&quot;' data-pagination='false' data-page-size='10' data-field-types='&#91;&#91;&quot;Quantity&quot;,&#91;&quot;string&quot;,&quot;str&quot;&#93;&#93;,&#91;&quot;sin(x)&quot;,&#91;&quot;number&quot;,&quot;float64&quot;&#93;&#93;,&#91;&quot;damped&quot;,&#91;&quot;number&quot;,&quot;float64&quot;&#93;&#93;&#93;' data-show-filters='true' data-show-download='true' data-show-search='true' data-show-column-summaries='false' data-show-data-types='true' data-show-page-size-selector='false' data-show-column-explorer='true' data-show-chart-builder='true' data-row-headers='&#91;&#93;' data-hidden-columns='&#91;&#93;' data-has-stable-row-id='false' data-lazy='false' data-preload='false'></marimo-table></marimo-ui-element>"
           }
         }
       ],
@@ -90,7 +90,7 @@
         {
           "type": "data",
           "data": {
-            "text/markdown": "## Console output"
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"console-output\">Console output</h2></span>"
           }
         }
       ],
@@ -123,7 +123,7 @@
         {
           "type": "data",
           "data": {
-            "text/markdown": "## String output\n\nReturning a string from a cell preserves escape sequences like `\n` as actual\nnewlines in the exported markdown."
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"string-output\">String output</h2>\n<span class=\"paragraph\">Returning a string from a cell preserves escape sequences like <code></code> as actual\nnewlines in the exported markdown.</span></span>"
           }
         }
       ],
@@ -149,7 +149,7 @@
         {
           "type": "data",
           "data": {
-            "text/markdown": "## Dynamic markdown\n\n`mo.md()` with f-strings embeds computed values into rendered markdown.\nThis is distinct from plain `print()` or returning a string \u2014 the output\nis styled as markdown (bold, italics, headers) rather than preformatted\ntext."
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"dynamic-markdown\">Dynamic markdown</h2>\n<span class=\"paragraph\"><code>mo.md()</code> with f-strings embeds computed values into rendered markdown.\nThis is distinct from plain <code>print()</code> or returning a string \u2014 the output\nis styled as markdown (bold, italics, headers) rather than preformatted\ntext.</span></span>"
           }
         }
       ],
@@ -162,7 +162,7 @@
         {
           "type": "data",
           "data": {
-            "text/markdown": "Estimate: **3.1415926544**  \nTrue \u03c0:   **3.1415926536**  \nError:    8.33e-10"
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><span class=\"paragraph\">Estimate: <strong>3.1415926544</strong><br />\nTrue \u03c0:   <strong>3.1415926536</strong><br />\nError:    8.33e-10</span></span>"
           }
         }
       ],
@@ -175,7 +175,7 @@
         {
           "type": "data",
           "data": {
-            "text/markdown": "This also works inside fenced code blocks.\nFor example,\n\n````python\nmo.md(f'''\n```python\nn_points = {len(x)}\n```\n''')\n````\n\nbecomes"
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><span class=\"paragraph\">This also works inside fenced code blocks.\nFor example,</span>\n<div class=\"language-python codehilite\"><pre><span></span><code><span class=\"n\">mo</span><span class=\"o\">.</span><span class=\"n\">md</span><span class=\"p\">(</span><span class=\"sa\">f</span><span class=\"s1\">'''</span>\n<span class=\"s1\">```python</span>\n<span class=\"s1\">n_points = </span><span class=\"si\">{</span><span class=\"nb\">len</span><span class=\"p\">(</span><span class=\"n\">x</span><span class=\"p\">)</span><span class=\"si\">}</span>\n<span class=\"s1\">```</span>\n<span class=\"s1\">'''</span><span class=\"p\">)</span>\n</code></pre></div>\n<span class=\"paragraph\">becomes</span></span>"
           }
         }
       ],
@@ -188,7 +188,7 @@
         {
           "type": "data",
           "data": {
-            "text/markdown": "```python\nn_points = 300\n```"
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><div class=\"language-python codehilite\"><pre><span></span><code><span class=\"n\">n_points</span> <span class=\"o\">=</span> <span class=\"mi\">300</span>\n</code></pre></div></span>"
           }
         }
       ],
@@ -201,7 +201,7 @@
         {
           "type": "data",
           "data": {
-            "text/markdown": "LaTeX math survives interpolation as ordinary `$...$` and `$$...$$`.\nNote that LaTeX braces must be doubled inside an f-string, since a single\n`{...}` is interpolation syntax."
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><span class=\"paragraph\">LaTeX math survives interpolation as ordinary <code>$...$</code> and <code>$$...$$</code>.\nNote that LaTeX braces must be doubled inside an f-string, since a single\n<code>{...}</code> is interpolation syntax.</span></span>"
           }
         }
       ],
@@ -214,7 +214,7 @@
         {
           "type": "data",
           "data": {
-            "text/markdown": "The samples span $x \\in [0, 13]$, over which\n\n$$\n\\int_{0}^{13} \\sin(t) \\, dt\n  = \\cos(0) - \\cos(13)\n$$"
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><span class=\"paragraph\">The samples span <marimo-tex class=\"arithmatex\">||(x \\in [0, 13]||)</marimo-tex>, over which</span>\n<marimo-tex class=\"arithmatex\">||[\n\\int_{0}^{13} \\sin(t) \\, dt\n  = \\cos(0) - \\cos(13)\n||]</marimo-tex></span>"
           }
         }
       ],
@@ -227,7 +227,7 @@
         {
           "type": "data",
           "data": {
-            "text/markdown": "## JSON outputs\n\nReturning a dict or list from a cell produces a Python-style formatted output\nusing `pprint`."
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"json-outputs\">JSON outputs</h2>\n<span class=\"paragraph\">Returning a dict or list from a cell produces a Python-style formatted output\nusing <code>pprint</code>.</span></span>"
           }
         }
       ],
@@ -274,12 +274,12 @@
     },
     {
       "id": "DnEU",
-      "code_hash": "4b33b492c89829b819c33271bf817248",
+      "code_hash": "f90fa62a93cf2c5a4efe9925b1c56581",
       "outputs": [
         {
           "type": "data",
           "data": {
-            "text/markdown": "## Errors\n\nCells that raise exceptions produce error output with traceback."
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"errors\">Errors</h2>\n<span class=\"paragraph\">Cells that raise exceptions produce error output with traceback.\nA cell that raises on purpose is marked with <code># @raises</code>, optionally naming the exception; any other cell that raises fails the export.</span></span>"
           }
         }
       ],
@@ -287,25 +287,25 @@
     },
     {
       "id": "ulZA",
-      "code_hash": "3cdad2f7230ac088b8ca8a292a01e64c",
+      "code_hash": "342f4149cb890214325dfc44fccb9425",
       "outputs": [
         {
           "type": "error",
           "ename": "ValueError",
           "evalue": "This cell demonstrates error output handling",
           "traceback": [
-            "<span class=\"codehilite\"><div class=\"highlight\"><pre><span></span><span class=\"gt\">Traceback (most recent call last):</span>\n  File <span class=\"nb\">\"/tmp/marimo_1281237/__marimo__cell_ulZA_.py\"</span>, line <span class=\"m\">1</span>, in <span class=\"n\">&lt;module&gt;</span>\n<span class=\"w\">    </span><span class=\"k\">raise</span> <span class=\"ne\">ValueError</span><span class=\"p\">(</span><span class=\"s2\">\"This cell demonstrates error output handling\"</span><span class=\"p\">)</span>\n<span class=\"gr\">ValueError</span>: <span class=\"n\">This cell demonstrates error output handling</span>\n</pre></div>\n</span>"
+            "<span class=\"codehilite\"><div class=\"highlight\"><pre><span></span><span class=\"gt\">Traceback (most recent call last):</span>\n  File <span class=\"nb\">\"/tmp/marimo_1340415/__marimo__cell_ulZA_.py\"</span>, line <span class=\"m\">2</span>, in <span class=\"n\">&lt;module&gt;</span>\n<span class=\"w\">    </span><span class=\"k\">raise</span> <span class=\"ne\">ValueError</span><span class=\"p\">(</span><span class=\"s2\">\"This cell demonstrates error output handling\"</span><span class=\"p\">)</span>\n<span class=\"gr\">ValueError</span>: <span class=\"n\">This cell demonstrates error output handling</span>\n</pre></div>\n</span>"
           ],
-          "code": "raise ValueError(\"This cell demonstrates error output handling\")"
+          "code": "# @raises ValueError\nraise ValueError(\"This cell demonstrates error output handling\")"
         }
       ],
       "console": [
         {
           "type": "stream",
           "name": "stderr",
-          "text": "<span class=\"codehilite\"><div class=\"highlight\"><pre><span></span><span class=\"gt\">Traceback (most recent call last):</span>\n  File <span class=\"nb\">\"/tmp/marimo_1281237/__marimo__cell_ulZA_.py\"</span>, line <span class=\"m\">1</span>, in <span class=\"n\">&lt;module&gt;</span>\n<span class=\"w\">    </span><span class=\"k\">raise</span> <span class=\"ne\">ValueError</span><span class=\"p\">(</span><span class=\"s2\">\"This cell demonstrates error output handling\"</span><span class=\"p\">)</span>\n<span class=\"gr\">ValueError</span>: <span class=\"n\">This cell demonstrates error output handling</span>\n</pre></div>\n</span>",
+          "text": "<span class=\"codehilite\"><div class=\"highlight\"><pre><span></span><span class=\"gt\">Traceback (most recent call last):</span>\n  File <span class=\"nb\">\"/tmp/marimo_1340415/__marimo__cell_ulZA_.py\"</span>, line <span class=\"m\">2</span>, in <span class=\"n\">&lt;module&gt;</span>\n<span class=\"w\">    </span><span class=\"k\">raise</span> <span class=\"ne\">ValueError</span><span class=\"p\">(</span><span class=\"s2\">\"This cell demonstrates error output handling\"</span><span class=\"p\">)</span>\n<span class=\"gr\">ValueError</span>: <span class=\"n\">This cell demonstrates error output handling</span>\n</pre></div>\n</span>",
           "mimetype": "application/vnd.marimo+traceback",
-          "code": "raise ValueError(\"This cell demonstrates error output handling\")"
+          "code": "# @raises ValueError\nraise ValueError(\"This cell demonstrates error output handling\")"
         }
       ]
     },
@@ -316,7 +316,7 @@
         {
           "type": "data",
           "data": {
-            "text/markdown": "Output written to `sys.stderr` is captured separately from stdout."
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><span class=\"paragraph\">Output written to <code>sys.stderr</code> is captured separately from stdout.</span></span>"
           }
         }
       ],
@@ -349,7 +349,7 @@
         {
           "type": "data",
           "data": {
-            "text/markdown": "## SVG graphics\n\nInline SVG rendered via `mo.Html`."
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"svg-graphics\">SVG graphics</h2>\n<span class=\"paragraph\">Inline SVG rendered via <code>mo.Html</code>.</span></span>"
           }
         }
       ],
@@ -375,7 +375,7 @@
         {
           "type": "data",
           "data": {
-            "text/markdown": "## Graphviz graphs\n\nGraphs created with the `graphviz` package render as SVG and display\ncorrectly in the exported markdown."
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"graphviz-graphs\">Graphviz graphs</h2>\n<span class=\"paragraph\">Graphs created with the <code>graphviz</code> package render as SVG and display\ncorrectly in the exported markdown.</span></span>"
           }
         }
       ],
@@ -403,7 +403,7 @@
         {
           "type": "data",
           "data": {
-            "text/markdown": "## Mermaid diagrams\n\nMermaid code fences inside `mo.md()` cells pass through to the exported\nmarkdown and render on platforms with mermaid support (GitHub, MkDocs with\npymdownx, etc.)."
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"mermaid-diagrams\">Mermaid diagrams</h2>\n<span class=\"paragraph\">Mermaid code fences inside <code>mo.md()</code> cells pass through to the exported\nmarkdown and render on platforms with mermaid support (GitHub, MkDocs with\npymdownx, etc.).</span></span>"
           }
         }
       ],
@@ -416,7 +416,7 @@
         {
           "type": "data",
           "data": {
-            "text/markdown": "````\n```mermaid\ngraph TD\n    A[Start] --> B[Process]\n    B --> C[End]\n```\n````\n\n```mermaid\ngraph TD\n    A[Start] --> B[Process]\n    B --> C[End]\n```"
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><div class=\"language-tsql codehilite\"><pre><span></span><code><span class=\"err\">```</span><span class=\"n\">mermaid</span>\n<span class=\"n\">graph</span><span class=\"w\"> </span><span class=\"n\">TD</span>\n<span class=\"w\">    </span><span class=\"n\">A</span><span class=\"o\">[</span><span class=\"n\">Start</span><span class=\"o\">]</span><span class=\"w\"> </span><span class=\"c1\">--&gt; B[Process]</span>\n<span class=\"w\">    </span><span class=\"n\">B</span><span class=\"w\"> </span><span class=\"c1\">--&gt; C[End]</span>\n<span class=\"err\">```</span>\n</code></pre></div>\n<div class=\"language-tsql codehilite\"><pre><span></span><code><span class=\"n\">graph</span><span class=\"w\"> </span><span class=\"n\">TD</span>\n<span class=\"w\">    </span><span class=\"n\">A</span><span class=\"o\">[</span><span class=\"n\">Start</span><span class=\"o\">]</span><span class=\"w\"> </span><span class=\"c1\">--&gt; B[Process]</span>\n<span class=\"w\">    </span><span class=\"n\">B</span><span class=\"w\"> </span><span class=\"c1\">--&gt; C[End]</span>\n</code></pre></div></span>"
           }
         }
       ],
@@ -429,7 +429,7 @@
         {
           "type": "data",
           "data": {
-            "text/markdown": "## Admonitions\n\nMarimo admonitions using the `/// type | title` syntax are automatically\nconverted to MkDocs/Zensical-compatible `!!! type \"title\"` format during\nexport."
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"admonitions\">Admonitions</h2>\n<span class=\"paragraph\">Marimo admonitions using the <code>/// type | title</code> syntax are automatically\nconverted to MkDocs/Zensical-compatible <code>!!! type \"title\"</code> format during\nexport.</span></span>"
           }
         }
       ],
@@ -442,7 +442,7 @@
         {
           "type": "data",
           "data": {
-            "text/markdown": "```\n/// note | Important Information\nThis is a note admonition. It supports **bold**, *italic*, and other\nmarkdown formatting inside the block.\n///\n```\n\n/// note | Important Information\nThis is a note admonition. It supports **bold**, *italic*, and other\nmarkdown formatting inside the block.\n///\n\n```\n/// tip\nAdmonitions without a title also work \u2014 the title is simply omitted.\n///\n```\n\n/// tip\nAdmonitions without a title also work \u2014 the title is simply omitted.\n///"
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><div class=\"language-scilab codehilite\"><pre><span></span><code><span class=\"c1\">/// note | Important Information</span>\n<span class=\"n\">This</span><span class=\"w\"> </span><span class=\"n\">is</span><span class=\"w\"> </span><span class=\"n\">a</span><span class=\"w\"> </span><span class=\"n\">note</span><span class=\"w\"> </span><span class=\"n\">admonition</span><span class=\"p\">.</span><span class=\"w\"> </span><span class=\"n\">It</span><span class=\"w\"> </span><span class=\"n\">supports</span><span class=\"w\"> </span><span class=\"o\">**</span><span class=\"n\">bold</span><span class=\"o\">**</span><span class=\"p\">,</span><span class=\"w\"> </span><span class=\"o\">*</span><span class=\"n\">italic</span><span class=\"o\">*</span><span class=\"p\">,</span><span class=\"w\"> </span><span class=\"nb\">and</span><span class=\"w\"> </span><span class=\"n\">other</span>\n<span class=\"n\">markdown</span><span class=\"w\"> </span><span class=\"n\">formatting</span><span class=\"w\"> </span><span class=\"n\">inside</span><span class=\"w\"> </span><span class=\"n\">the</span><span class=\"w\"> </span><span class=\"n\">block</span><span class=\"p\">.</span>\n<span class=\"c1\">///</span>\n</code></pre></div>\n<div class=\"admonition note\">\n<span class=\"admonition-title\">Important Information</span>\n<span class=\"paragraph\">This is a note admonition. It supports <strong>bold</strong>, <em>italic</em>, and other\nmarkdown formatting inside the block.</span>\n</div>\n<div class=\"language-carbon codehilite\"><pre><span></span><code><span class=\"c1\">/// tip</span>\n<span class=\"nx\">Admonitions</span><span class=\"w\"> </span><span class=\"nx\">without</span><span class=\"w\"> </span><span class=\"nx\">a</span><span class=\"w\"> </span><span class=\"nx\">title</span><span class=\"w\"> </span><span class=\"nx\">also</span><span class=\"w\"> </span><span class=\"nx\">work</span><span class=\"w\"> </span><span class=\"err\">\u2014</span><span class=\"w\"> </span><span class=\"nx\">the</span><span class=\"w\"> </span><span class=\"nx\">title</span><span class=\"w\"> </span><span class=\"k\">is</span><span class=\"w\"> </span><span class=\"nx\">simply</span><span class=\"w\"> </span><span class=\"nx\">omitted</span><span class=\"p\">.</span>\n<span class=\"c1\">///</span>\n</code></pre></div>\n<div class=\"admonition tip\">\n<span class=\"admonition-title\">Tip</span>\n<span class=\"paragraph\">Admonitions without a title also work \u2014 the title is simply omitted.</span>\n</div></span>"
           }
         }
       ],
@@ -455,7 +455,7 @@
         {
           "type": "data",
           "data": {
-            "text/markdown": "## Layout helpers\n\nA bare `mo.md()` call exports as plain markdown, but nesting it inside a\nlayout helper such as `mo.hstack` makes the *layout* the cell's output.\nThat is injected as HTML, and any math inside it is wrapped in\n`<marimo-tex>` tags with `||(`/`||)` delimiters rather than `$...$`.\n\nIt renders correctly if those delimiters are registered with your math\nrenderer, but the markdown source is no longer readable on its own \u2014 so\nprefer a bare `mo.md()` call where you can."
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"layout-helpers\">Layout helpers</h2>\n<span class=\"paragraph\">A bare <code>mo.md()</code> call exports as plain markdown, but nesting it inside a\nlayout helper such as <code>mo.hstack</code> makes the <em>layout</em> the cell's output.\nThat is injected as HTML, and any math inside it is wrapped in\n<code>&lt;marimo-tex&gt;</code> tags with <code>||(</code>/<code>||)</code> delimiters rather than <code>$...$</code>.</span>\n<span class=\"paragraph\">It renders correctly if those delimiters are registered with your math\nrenderer, but the markdown source is no longer readable on its own \u2014 so\nprefer a bare <code>mo.md()</code> call where you can.</span></span>"
           }
         }
       ],
@@ -481,7 +481,7 @@
         {
           "type": "data",
           "data": {
-            "text/markdown": "## Multiple outputs\n\nA cell with both console output and an expression result."
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"multiple-outputs\">Multiple outputs</h2>\n<span class=\"paragraph\">A cell with both console output and an expression result.</span></span>"
           }
         }
       ],
@@ -514,7 +514,7 @@
         {
           "type": "data",
           "data": {
-            "text/markdown": "## Long line outputs\n\nThis cell produces output with very long lines to demonstrate overflow wrapping."
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"long-line-outputs\">Long line outputs</h2>\n<span class=\"paragraph\">This cell produces output with very long lines to demonstrate overflow wrapping.</span></span>"
           }
         }
       ],
@@ -547,7 +547,7 @@
         {
           "type": "data",
           "data": {
-            "text/markdown": "You can pass `--overflow scroll` to the CLI to switch the global behaviour from wrapping to scrolling.\nNote, however, that JSON outputs (lists, dicts, tuples) won't be affected by this.\n\nYou can also control overflow on a per-cell basis.\n\nAdd `# @scroll` to a cell to force horizontal scrolling for its output, regardless of the global `--overflow` setting."
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><span class=\"paragraph\">You can pass <code>--overflow scroll</code> to the CLI to switch the global behaviour from wrapping to scrolling.\nNote, however, that JSON outputs (lists, dicts, tuples) won't be affected by this.</span>\n<span class=\"paragraph\">You can also control overflow on a per-cell basis.</span>\n<span class=\"paragraph\">Add <code># @scroll</code> to a cell to force horizontal scrolling for its output, regardless of the global <code>--overflow</code> setting.</span></span>"
           }
         }
       ],
@@ -580,7 +580,7 @@
         {
           "type": "data",
           "data": {
-            "text/markdown": "## Hiding code\n\nMarking a cell with `@app.cell(hide_code=True)` (as the marimo editor does when you hide a cell's code) omits its code block from the export while still rendering its output.\n\nThe cell below is annotated with `hide_code=True`, so only its output \u2014 a figure \u2014 appears:"
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"hiding-code\">Hiding code</h2>\n<span class=\"paragraph\">Marking a cell with <code>@app.cell(hide_code=True)</code> (as the marimo editor does when you hide a cell's code) omits its code block from the export while still rendering its output.</span>\n<span class=\"paragraph\">The cell below is annotated with <code>hide_code=True</code>, so only its output \u2014 a figure \u2014 appears:</span></span>"
           }
         }
       ],
@@ -606,7 +606,7 @@
         {
           "type": "data",
           "data": {
-            "text/markdown": "## Suppressing outputs\n\nAdding `# @suppress` to a cell prevents its **output** from appearing in the exported markdown. The cell itself will still appear."
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"suppressing-outputs\">Suppressing outputs</h2>\n<span class=\"paragraph\">Adding <code># @suppress</code> to a cell prevents its <strong>output</strong> from appearing in the exported markdown. The cell itself will still appear.</span></span>"
           }
         }
       ],
@@ -639,7 +639,7 @@
         {
           "type": "data",
           "data": {
-            "text/markdown": "## Open in molab badge\n\nThe badge below opens this notebook in [molab](https://molab.marimo.io/) (Marimo's version of Google Colab).\n\n[![Open in molab](https://marimo.io/molab-shield.svg)](https://molab.marimo.io/github/jmarshrossney/marimo-md-export/blob/main/examples/notebook.py)\n\nThis is acheived with the following markdown, inside a `mo.md()` cell.\n\n```markdown\n[![Open in molab](https://marimo.io/molab-shield.svg)](https://molab.marimo.io/github/<owner>/<repo>/blob/<branch>/<path/to/notebook.py>)\n```\n\nFor molab to show outputs, you also need to commit the session snapshot that `marimo export session notebook.py` writes to `__marimo__/session/`.\nAppend `/wasm` to the URL for a WebAssembly preview."
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"open-in-molab-badge\">Open in molab badge</h2>\n<span class=\"paragraph\">The badge below opens this notebook in <a href=\"https://molab.marimo.io/\" rel=\"noopener noreferrer\" target=\"_blank\">molab</a> (Marimo's version of Google Colab).</span>\n<span class=\"paragraph\"><a href=\"https://molab.marimo.io/github/jmarshrossney/marimo-md-export/blob/main/examples/notebook.py\" rel=\"noopener noreferrer\" target=\"_blank\"><img alt=\"Open in molab\" src=\"https://marimo.io/molab-shield.svg\" /></a></span>\n<span class=\"paragraph\">This is acheived with the following markdown, inside a <code>mo.md()</code> cell.</span>\n<div class=\"language-markdown codehilite\"><pre><span></span><code>[<span class=\"nt\">![Open in molab</span>](<span class=\"na\">https://marimo.io/molab-shield.svg</span>)](https://molab.marimo.io/github/&lt;owner&gt;/&lt;repo&gt;/blob/&lt;branch&gt;/&lt;path/to/notebook.py&gt;)\n</code></pre></div>\n<span class=\"paragraph\">For molab to show outputs, you also need to commit the session snapshot that <code>marimo export session notebook.py</code> writes to <code>__marimo__/session/</code>.\nAppend <code>/wasm</code> to the URL for a WebAssembly preview.</span></span>"
           }
         }
       ],
