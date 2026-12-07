@@ -29,5 +29,12 @@ def pytest_collection_modifyitems(items):
 
 
 @pytest.fixture(scope="session")
-def example_notebook() -> Path:
-    return Path(__file__).parent.parent / "examples" / "notebook.py"
+def example_notebook(tmp_path_factory) -> Path:
+    """A copy of the example notebook in a temporary directory.
+
+    ``marimo export html`` writes a session snapshot to ``__marimo__/`` beside
+    the notebook, so exporting the original would rewrite the tracked snapshot
+    in ``examples/``.
+    """
+    source = Path(__file__).parent.parent / "examples" / "notebook.py"
+    return Path(shutil.copy(source, tmp_path_factory.mktemp("example")))
