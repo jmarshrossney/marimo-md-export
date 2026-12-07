@@ -1,11 +1,17 @@
 # User guide
 
-## Getting started
-
 `marimo-md-export` requires notebooks to be in `.py` format.[^1]
 Take a look at the [example notebook](https://github.com/jmarshrossney/marimo-md-export/blob/main/examples/notebook.py) or the [marimo docs](https://marimo.io/) to familiarise yourself with the structure and syntax.
 
 [^1]: Using `.py` format as the notebook source means you can take advantage of Python tooling (linters, type checkers etc.) and `python notebook.py` just works.
+
+`marimo-md-export` runs your notebook, so the notebook's dependencies must be installed wherever it runs.
+There are two ways to set this up:
+
+- If your notebooks use your project's environment, where you have installed your project's dependencies (and probably your own package), start with [Notebooks in a project](#notebooks-in-a-project).
+- If each notebook declares its own dependencies in a script block, see [Stand-alone notebooks](#stand-alone-notebooks), which builds on the first section.
+
+## Notebooks in a project
 
 ### Installation
 
@@ -109,7 +115,7 @@ uvx marimo-md-export notebook.py output.md --sandbox
 
 The notebook cannot import your project's own package unless the script block declares it, and then it imports the package as the script block declares it.
 That is usually the published version, not your working tree, and the export fails before the first release, or before a pinned tag is pushed.
-To render the working tree, use the project's environment as in [Getting started](#getting-started), or see [Stand-alone notebooks that document your package](#stand-alone-notebooks-that-document-your-package) for a way to keep the script block and still build against the working tree.
+To render the working tree, use the project's environment as in [Notebooks in a project](#notebooks-in-a-project), or see [Stand-alone notebooks that document your package](#stand-alone-notebooks-that-document-your-package) for a way to keep the script block and still build against the working tree.
 
 ## Integrating with documentation sites
 

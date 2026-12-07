@@ -3,7 +3,7 @@
 ## A cell fails with `ModuleNotFoundError`
 
 `marimo-md-export` runs the notebook, so the notebook's dependencies must be installed wherever it runs.
-Without `--sandbox`, that is the environment of the first `marimo` on your `PATH`: your project's, when run with `uv run` or an activated venv (see [Getting started](user_guide.md#getting-started)).
+Without `--sandbox`, that is the environment of the first `marimo` on your `PATH`: your project's, when run with `uv run` or an activated venv (see [Notebooks in a project](user_guide.md#notebooks-in-a-project)).
 With `--sandbox`, it is an environment built from the notebook's script block, so declare them there (see [Stand-alone notebooks](user_guide.md#stand-alone-notebooks)).
 
 `uvx` puts its own environment first on `PATH`, so without `--sandbox` the notebook runs there rather than in your project's.
@@ -18,7 +18,7 @@ uvx --with numpy --with pandas marimo-md-export notebook.py output.md
 With `--sandbox`, the notebook imports your package as its script block declares it, so the page shows the published version, not your working tree.
 The export also fails before the first release, or before a pinned tag is pushed.
 
-To render the working tree, run `marimo-md-export` in the project's environment, without `--sandbox` (see [Getting started](user_guide.md#getting-started)), or install the working tree in place of the published version (see [Stand-alone notebooks that document your package](user_guide.md#stand-alone-notebooks-that-document-your-package)).
+To render the working tree, run `marimo-md-export` in the project's environment, without `--sandbox` (see [Notebooks in a project](user_guide.md#notebooks-in-a-project)), or install the working tree in place of the published version (see [Stand-alone notebooks that document your package](user_guide.md#stand-alone-notebooks-that-document-your-package)).
 
 ## Plotly figures appear as placeholder comments
 
