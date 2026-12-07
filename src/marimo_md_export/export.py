@@ -141,14 +141,26 @@ def export_md(
         tmp.unlink(missing_ok=True)
 
 
+_CONFIG_TYPES: dict[str, type] = {
+    "output": str,
+    "frontmatter": dict,
+    "assets-dir": str,
+    "overflow": str,
+    "timeout": int,
+    "marimo-args": list,
+}
+_TYPE_NAMES = {str: "a string", dict: "a table", int: "an integer", list: "a list"}
+
+
 def read_script_config(source: str) -> dict:
     """Return the ``[tool.marimo-md-export]`` table from a notebook's script block.
 
     The block is the PEP 723 ``script`` block; with none, return an empty dict.
 
-    Raises ``ValueError`` if the block is not valid TOML, or if the table, its
-    ``frontmatter`` sub-table or its ``output`` key has the wrong type, or if
-    it sets the removed ``allow-errors``.
+    Raises ``ValueError`` if the block is not valid TOML, if the table is not a
+    table, if it has a key other than those in ``_CONFIG_TYPES``, or if a value
+    has the wrong type: ``overflow`` must be ``"wrap"`` or ``"scroll"``,
+    ``timeout`` a positive integer and ``marimo-args`` a list of strings.
     """
     match = next(
         (m for m in _SCRIPT_BLOCK_RE.finditer(source) if m["type"] == "script"), None
@@ -166,14 +178,31 @@ def read_script_config(source: str) -> dict:
     config = metadata.get("tool", {}).get("marimo-md-export", {})
     if not isinstance(config, dict):
         raise ValueError("[tool.marimo-md-export] must be a table")
-    if not isinstance(config.get("frontmatter", {}), dict):
-        raise ValueError("[tool.marimo-md-export.frontmatter] must be a table")
-    if not isinstance(config.get("output", ""), str):
-        raise ValueError("[tool.marimo-md-export] output must be a string")
     if "allow-errors" in config:
         raise ValueError(
             "[tool.marimo-md-export] allow-errors was removed: "
             "mark each cell that raises on purpose with `# @raises` instead"
+        )
+    for key, value in config.items():
+        expected = _CONFIG_TYPES.get(key)
+        if expected is None:
+            raise ValueError(
+                f"[tool.marimo-md-export] has unknown key {key!r}; "
+                f"expected one of {', '.join(_CONFIG_TYPES)}"
+            )
+        if key == "frontmatter" and not isinstance(value, dict):
+            raise ValueError("[tool.marimo-md-export.frontmatter] must be a table")
+        if not isinstance(value, expected) or isinstance(value, bool):
+            raise ValueError(
+                f"[tool.marimo-md-export] {key} must be {_TYPE_NAMES[expected]}"
+            )
+    if config.get("overflow", "wrap") not in ("wrap", "scroll"):
+        raise ValueError("[tool.marimo-md-export] overflow must be 'wrap' or 'scroll'")
+    if config.get("timeout", 1) <= 0:
+        raise ValueError("[tool.marimo-md-export] timeout must be positive")
+    if not all(isinstance(arg, str) for arg in config.get("marimo-args", [])):
+        raise ValueError(
+            "[tool.marimo-md-export] marimo-args must be a list of strings"
         )
     return config
 
