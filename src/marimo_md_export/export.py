@@ -57,7 +57,13 @@ def export_html(
     marimo exits 1 but still writes the file when a cell raises, so that HTML
     is returned; ``parse_html.check_errors`` decides whether the errors were
     expected. Any other failure raises ``RuntimeError``.
+
+    marimo also saves the run as the notebook's session snapshot, which molab
+    and GitHub previews read, and the ``MARIMO_NO_JS`` run leaves raw markdown
+    in it. An existing snapshot is put back afterwards; see issue #54.
     """
+    snapshot = notebook.parent / "__marimo__" / "session" / f"{notebook.name}.json"
+    saved = snapshot.read_bytes() if snapshot.exists() else None
     with tempfile.NamedTemporaryFile(suffix=".html", delete=False) as f:
         tmp = Path(f.name)
     try:
@@ -102,6 +108,8 @@ def export_html(
         return html
     finally:
         tmp.unlink(missing_ok=True)
+        if saved is not None:
+            snapshot.write_bytes(saved)
 
 
 def export_md(

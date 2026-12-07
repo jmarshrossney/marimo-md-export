@@ -85,6 +85,59 @@ def test_export_md_timeout_raises():
         export_md(Path("notebook.py"), timeout=10)
 
 
+def _snapshot_path(notebook: Path) -> Path:
+    return notebook.parent / "__marimo__" / "session" / f"{notebook.name}.json"
+
+
+def _overwriting_snapshot(cmd, **kwargs) -> subprocess.CompletedProcess[str]:
+    """Mimic marimo: write the HTML and overwrite the session snapshot."""
+    notebook = Path(cmd[3])
+    _snapshot_path(notebook).parent.mkdir(parents=True, exist_ok=True)
+    _snapshot_path(notebook).write_text("overwritten")
+    Path(cmd[cmd.index("-o") + 1]).write_text("<html></html>")
+    return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
+
+
+class TestExportHtmlSessionSnapshot:
+    """Issue #54: exporting must not change a snapshot that already exists."""
+
+    def test_existing_snapshot_restored(self, tmp_path):
+        notebook = tmp_path / "notebook.py"
+        _snapshot_path(notebook).parent.mkdir(parents=True)
+        _snapshot_path(notebook).write_text("committed")
+        with patch(
+            "marimo_md_export.export._run_with_visible_output",
+            side_effect=_overwriting_snapshot,
+        ):
+            export_html(notebook)
+        assert _snapshot_path(notebook).read_text() == "committed"
+
+    def test_existing_snapshot_restored_on_failure(self, tmp_path):
+        notebook = tmp_path / "notebook.py"
+        _snapshot_path(notebook).parent.mkdir(parents=True)
+        _snapshot_path(notebook).write_text("committed")
+
+        def fail(cmd, **kwargs):
+            _overwriting_snapshot(cmd)
+            raise subprocess.TimeoutExpired(cmd="marimo", timeout=1)
+
+        with (
+            patch("marimo_md_export.export._run_with_visible_output", side_effect=fail),
+            pytest.raises(RuntimeError, match="timed out"),
+        ):
+            export_html(notebook, timeout=1)
+        assert _snapshot_path(notebook).read_text() == "committed"
+
+    def test_new_snapshot_left_as_written(self, tmp_path):
+        notebook = tmp_path / "notebook.py"
+        with patch(
+            "marimo_md_export.export._run_with_visible_output",
+            side_effect=_overwriting_snapshot,
+        ):
+            export_html(notebook)
+        assert _snapshot_path(notebook).read_text() == "overwritten"
+
+
 class TestRunWithVisibleOutput:
     env: ClassVar[dict[str, str]] = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
 
