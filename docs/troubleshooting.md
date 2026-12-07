@@ -18,7 +18,11 @@ uvx --with numpy --with pandas marimo-md-export notebook.py output.md
 With `--sandbox`, the notebook imports your package as its script block declares it, so the page shows the published version, not your working tree.
 The export also fails before the first release, or before a pinned tag is pushed.
 
-To render the working tree, run `marimo-md-export` in the project's environment, without `--sandbox` (see [Notebooks in a project](user_guide.md#notebooks-in-a-project)), or install the working tree in place of the published version (see [Stand-alone notebooks that document your package](user_guide.md#stand-alone-notebooks-that-document-your-package)).
+To render the working tree, there are three options:
+
+- Run `marimo-md-export` in the project's environment, without `--sandbox` (see [Notebooks in a project](user_guide.md#notebooks-in-a-project)).
+- Declare your package with a path source in the script block (see [Importing your own package](user_guide.md#importing-your-own-package)).
+- Keep the published package in the script block, and install the working tree in its place when building the docs (see [Stand-alone notebooks in the docs](user_guide.md#stand-alone-notebooks-in-the-docs)).
 
 ## Plotly figures appear as placeholder comments
 

@@ -15,12 +15,12 @@ There are two ways to set this up:
 
 ### Installation
 
-Install `marimo-md-export` into your project's environment (alongside the notebook's dependencies)
+Install `marimo-md-export` into your project's environment (alongside the notebook's dependencies) as a development dependency, so it is not installed with your package:
 
 === "uv"
 
     ```sh
-    uv add marimo-md-export
+    uv add --dev marimo-md-export
     ```
 
 === "pip"
@@ -29,9 +29,9 @@ Install `marimo-md-export` into your project's environment (alongside the notebo
     pip install marimo-md-export
     ```
 
-    Then manually add `marimo-md-export` to `pyproject.toml`.
+    Then manually add `marimo-md-export` to a dependency group in `pyproject.toml`.
 
-Or, to convert notebooks locally without adding a dependency to each project, install it once as a stand-alone tool:
+Alternatively, if you prefer to install tools globally rather than on a per-project basis, you can do so:
 
 === "uv"
 
@@ -45,11 +45,7 @@ Or, to convert notebooks locally without adding a dependency to each project, in
     pipx install marimo-md-export
     ```
 
-The `marimo-md-export` command is then available globally on your system.
-
-Either way, the notebook runs with the first `marimo` on your `PATH`, so `marimo` and the notebook's dependencies must be installed in the project, and the project's environment must be in use when you run it, as below.
-
-If your notebook contains [plotly](https://plotly.com/python/) figures, replace `marimo-md-export` with `"marimo-md-export[plotly]"` in the above commands (see [Optional extras](#optional-extras)).
+The project's environment must still have `marimo` installed, since that is where the notebook runs.
 
 ### Usage
 
@@ -86,8 +82,7 @@ The output path and other options can also be set in the notebook's script block
 ## Stand-alone notebooks
 
 In the example above, the notebook's dependencies are installed in the same Python environment as `marimo-md-export` (the main project environment).
-
-However, following [PEP 723](https://peps.python.org/pep-0723/), notebooks can instead declare their own dependencies in the [script block](https://docs.astral.sh/uv/guides/integration/marimo/#using-marimo-with-inline-script-metadata), e.g.
+Following [PEP 723](https://peps.python.org/pep-0723/), notebooks can instead declare their own dependencies in the [script block](https://docs.astral.sh/uv/guides/integration/marimo/#using-marimo-with-inline-script-metadata), e.g.
 
 ```python
 # /// script
@@ -95,9 +90,9 @@ However, following [PEP 723](https://peps.python.org/pep-0723/), notebooks can i
 # ///
 ```
 
-This keeps notebooks self-contained and portable; they can be run in a dedicated environment built from their script block with `uv run` or, in the case of marimo notebooks, `marimo run --sandbox` (see the [marimo docs](https://docs.marimo.io/guides/package_management/sandboxes/)).
+This keeps notebooks self-contained and portable; they can be run in a dedicated environment built from their script block (see the [uv docs](https://docs.astral.sh/uv/guides/scripts/#declaring-script-dependencies) or [marimo docs](https://docs.marimo.io/guides/package_management/sandboxes/) for more on this).
 
-To convert stand-alone notebooks, pass the `--sandbox` flag to `marimo-md-export`,
+To convert stand-alone notebooks, pass the `--sandbox` flag to `marimo-md-export`:
 
 ```sh
 marimo-md-export notebook.py output.md --sandbox
@@ -111,63 +106,103 @@ With `--sandbox`, `marimo-md-export` does not need to be installed in any partic
 uvx marimo-md-export notebook.py output.md --sandbox
 ```
 
-### Specifying the documented package in script metadata
+### Importing your own package
 
-The notebook cannot import your project's own package unless the script block declares it, and then it imports the package as the script block declares it.
-That is usually the published version, not your working tree, and the export fails before the first release, or before a pinned tag is pushed.
-To render the working tree, use the project's environment as in [Notebooks in a project](#notebooks-in-a-project), or see [Stand-alone notebooks that document your package](#stand-alone-notebooks-that-document-your-package) for a way to keep the script block and still build against the working tree.
+The notebook cannot import your project's own package unless the script block declares it.
+There are two ways to declare it, with different trade-offs.
+
+A path source installs your package from your working tree, so the page shows the code you are working on:
+
+```python
+# /// script
+# dependencies = ["marimo", "mypackage"]
+#
+# [tool.uv.sources]
+# mypackage = { path = "../", editable = true }
+# ///
+```
+
+The path is resolved relative to the notebook's directory, so this example is for a notebook one level below the project root.
+The notebook then only runs inside your checkout: anyone who downloads it on its own cannot install your package from that path.
+
+Declaring the published package keeps the notebook portable, but the page shows the released version rather than your working tree, and the export fails before the first release:
+
+```python
+# /// script
+# dependencies = ["marimo", "mypackage>=1.2"]
+# ///
+```
+
+To get both, see [Stand-alone notebooks in the docs](#stand-alone-notebooks-in-the-docs).
 
 ## Integrating with documentation sites
 
 `marimo-md-export` is designed to produce markdown pages for static site generators like [mkdocs](https://www.mkdocs.org/) or [zensical](https://zensical.org/).
 
-My suggestion is to add an extra build step that converts your notebook(s) before building the site (and to gitignore the outputs).
+My suggestion is to add an extra build step that converts your notebook(s) before building the site, and to gitignore the outputs.
 
 ### Building locally
 
-Add `marimo-md-export` to a docs dependency group, so the lockfile pins its version and the build doesn't change under you:
+Install `marimo-md-export` as a development dependency, as in [Installation](#installation), so the lockfile pins its version and the build doesn't change under you.
+If you keep docs tools in their own dependency group instead, such as `uv add --group docs marimo-md-export`, pass `--group docs` to `uv run` and `uv sync` below.
+
+Then build the notebook's page before the site:
 
 ```sh
-uv add --group docs marimo-md-export
-```
-
-Then, for example, as a [just](https://github.com/casey/just) recipe:
-
-```just
-docs:
-  uv run marimo-md-export notebook.py docs/notebook.md
-  zensical build
+uv run marimo-md-export notebook.py docs/notebook.md
+uv run zensical build
 ```
 
 This runs `marimo-md-export` to produce a markdown page (with cell outputs injected) at `docs/notebook.md`, then builds the site.
-The notebook imports your working tree, so the page matches the code you are documenting.
+The notebook imports your working tree (uv installs your package in editable mode), so the page matches the code you are documenting.
+
+!!! tip
+    Wrap these commands in a [just](https://github.com/casey/just) recipe, Makefile target or nox session, so that local builds and CI run the same steps.
 
 ### Building in CI
 
-The same recipe runs in CI after installing the docs group:
+The same commands run in CI, after installing the project's environment from the lockfile:
 
 ```sh
-uv sync --group docs --locked
-uv run just docs
+uv sync --locked
+uv run marimo-md-export notebook.py docs/notebook.md
+uv run zensical build
 ```
 
 The rest of the site is built from the checked-out code, so the notebook should be too: a page that imported a different version of your package could disagree with the pages around it.
 If the site should document the latest release rather than unreleased work on `main`, deploy it when a release is published, so the checkout is the release tag.
 Builds on pull requests can still run without deploying, so broken docs fail before merge.
 
-#### Stand-alone notebooks that document your package
+### Stand-alone notebooks in the docs
 
-Neither setup above fits a stand-alone notebook that imports your own package.
-Its script block names your package as a reader would install it, usually the published version, so `--sandbox` would render that instead of the checkout, while the project's environment would ignore the script block altogether.
+Stand-alone notebooks might be preferable if you want users to be able to download and run them easily, e.g. for starter-templates or recipes.
 
-Instead, run `marimo-md-export` in an isolated environment that installs the working tree in place of your package, plus the script block's other dependencies:
+This introduces a slight problem, though: you want the docs to render your working tree, but a reader who downloads the notebook needs a script block that works without your checkout.
+Of the two ways of [importing your own package](#importing-your-own-package), a path source gives you the first and the published package gives you the second.
+
+One possible solution is to declare the published package in the script metadata, but run `marimo-md-export` in an isolated environment that installs the working tree in place of your package, plus the script block's other dependencies.
+
+For example, if the script's metadata is
+
+```python
+# /// script
+# dependencies = ["marimo", "numpy", "pandas", "mypackage>=1.2"]
+# ///
+```
+
+your docs build could run
 
 ```sh
 uv run --isolated --no-project --with-editable . --with numpy --with pandas \
   --with marimo-md-export marimo-md-export notebook.py docs/notebook.md
 ```
 
-[python-package-template](https://github.com/jmarshrossney/python-package-template) does this for every notebook, reading each script block, and deploys its docs on release.
+The `--with` flags are the script block's dependencies, minus your own package, which `--with-editable .` installs from the working tree; `marimo` comes with `marimo-md-export`.
+This replaces `--sandbox`, which would install the published package instead.
+
+This way, someone downloading `notebook.py` can run it as a stand-alone script as usual, using published versions only, but your docs build always runs against the local checkout.
+
+[python-package-template](https://github.com/jmarshrossney/python-package-template) generates the `--with` flags from each notebook's script block, so they cannot drift from it.
 
 ## Controlling the output
 
