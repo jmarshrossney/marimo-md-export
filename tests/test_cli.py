@@ -9,6 +9,7 @@ from typer.testing import CliRunner
 
 from marimo_md_export import __version__
 from marimo_md_export.cli import app
+from marimo_md_export.inject import _PRE_STYLE_SCROLL, _PRE_STYLE_WRAP
 
 runner = CliRunner()
 
@@ -387,6 +388,78 @@ def test_frontmatter_from_script_block(tmp_path):
     result = _invoke_stubbed([str(notebook), str(output)], md=md)
     assert result.exit_code == 0, result.output
     assert output.read_text() == "---\ntitle: Test\nicon: x\n---\nBody\n"
+
+
+def _invoke_capturing(tmp_path: Path, args: list[str], *toml_lines: str):
+    """Run the CLI on a notebook with *toml_lines*, and return the result with
+    the mocks of ``export_html`` and ``inject_outputs``."""
+    notebook = _notebook_with_config(tmp_path, "[tool.marimo-md-export]", *toml_lines)
+    md = "```python {.marimo}\nfig\n```"
+    with (
+        patch("marimo_md_export.cli.export_md", return_value=md),
+        patch(
+            "marimo_md_export.cli.export_html", return_value=b"<html></html>"
+        ) as export_html,
+        patch("marimo_md_export.cli.extract_outputs", return_value={}),
+        patch(
+            "marimo_md_export.cli.inject_outputs", return_value=(md, [])
+        ) as inject_outputs,
+    ):
+        result = runner.invoke(app, [str(notebook), str(tmp_path / "out.md"), *args])
+    return result, export_html, inject_outputs
+
+
+def test_export_options_from_script_block(tmp_path):
+    result, export_html, inject_outputs = _invoke_capturing(
+        tmp_path,
+        [],
+        'overflow = "scroll"',
+        "timeout = 300",
+        'marimo-args = ["--name", "a b"]',
+        'assets-dir = "assets"',
+    )
+    assert result.exit_code == 0, result.output
+    assert export_html.call_args.args[1] == ["--name", "a b"]
+    assert export_html.call_args.kwargs["timeout"] == 300
+    assert inject_outputs.call_args.kwargs["default_pre_style"] == _PRE_STYLE_SCROLL
+    assert (tmp_path / "assets" / "notebook.html").is_file()
+
+
+def test_command_line_overrides_script_block(tmp_path):
+    result, export_html, inject_outputs = _invoke_capturing(
+        tmp_path,
+        [
+            "--overflow",
+            "wrap",
+            "--timeout",
+            "0",
+            "--marimo-args",
+            "",
+            "--assets-dir",
+            "other",
+        ],
+        'overflow = "scroll"',
+        "timeout = 300",
+        'marimo-args = ["--n", "10"]',
+        'assets-dir = "assets"',
+    )
+    assert result.exit_code == 0, result.output
+    assert export_html.call_args.args[1] == []
+    assert export_html.call_args.kwargs["timeout"] is None
+    assert inject_outputs.call_args.kwargs["default_pre_style"] == _PRE_STYLE_WRAP
+    assert (tmp_path / "other" / "notebook.html").is_file()
+    assert not (tmp_path / "assets").exists()
+
+
+def test_unknown_script_block_key_errors_before_export(tmp_path):
+    notebook = _notebook_with_config(
+        tmp_path, "[tool.marimo-md-export]", 'overlow = "scroll"'
+    )
+    with patch("marimo_md_export.cli.export_md") as export_md:
+        result = runner.invoke(app, [str(notebook), str(tmp_path / "out.md")])
+    assert result.exit_code == 1
+    assert "unknown key 'overlow'" in result.stderr
+    export_md.assert_not_called()
 
 
 _RAISING_NOTEBOOK = """\

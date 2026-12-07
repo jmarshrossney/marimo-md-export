@@ -68,14 +68,18 @@ def main(
         "--assets-dir",
         metavar="PATH",
         help="Directory for sidecar assets (figures and/or notebook.html). "
-        "Defaults to {output_stem}_assets/ beside the markdown file. "
+        "Defaults to tool.marimo-md-export.assets-dir in the notebook's script "
+        "block, else {output_stem}_assets/ beside the markdown file. "
         "Relative paths are resolved against the output file's directory.",
     ),
-    marimo_args: str = typer.Option(
-        "",
+    marimo_args: str | None = typer.Option(
+        None,
         "--marimo-args",
         metavar="TEXT",
-        help="Extra arguments forwarded to marimo export (space-separated)",
+        show_default=False,
+        help="Extra arguments forwarded to the notebook by marimo export "
+        "(space-separated). Defaults to tool.marimo-md-export.marimo-args in the "
+        "notebook's script block.",
     ),
     verbose: bool = typer.Option(
         False, "--verbose", "-v", help="Print progress to stdout"
@@ -90,15 +94,20 @@ def main(
         None,
         "--timeout",
         metavar="SECONDS",
-        help="Maximum seconds to wait for each marimo export subprocess "
-        "(default: no timeout).",
+        show_default=False,
+        help="Maximum seconds to wait for each marimo export subprocess. "
+        "Defaults to tool.marimo-md-export.timeout in the notebook's script "
+        "block, else no timeout; 0 means no timeout.",
     ),
-    overflow: str = typer.Option(
-        "wrap",
+    overflow: str | None = typer.Option(
+        None,
         "--overflow",
         metavar="MODE",
-        help="Default overflow behavior for long output lines: 'wrap' (default) "
-        "or 'scroll'. Can be overridden per cell with # @scroll or # @wrap.",
+        show_default=False,
+        help="Default overflow behavior for long output lines: 'wrap' or "
+        "'scroll'. Defaults to tool.marimo-md-export.overflow in the notebook's "
+        "script block, else 'wrap'. Can be overridden per cell with # @scroll "
+        "or # @wrap.",
     ),
     version: bool = typer.Option(
         False,
@@ -124,8 +133,16 @@ def main(
             raise typer.Exit(2)
         output = Path(config["output"])
 
-    extra = marimo_args.split() if marimo_args.strip() else []
-    timeout_val: int | None = timeout or None
+    extra = (
+        marimo_args.split()
+        if marimo_args is not None
+        else config.get("marimo-args", [])
+    )
+    timeout_val = (timeout if timeout is not None else config.get("timeout")) or None
+    if overflow is None:
+        overflow = config.get("overflow", "wrap")
+    if assets_dir is None and "assets-dir" in config:
+        assets_dir = Path(config["assets-dir"])
 
     if verbose:
         typer.echo(f"Exporting markdown: {notebook}")

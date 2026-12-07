@@ -129,6 +129,34 @@ This keeps where a page appears in the docs independent of where its notebook li
 - An output path passed on the command line takes precedence.
 - If neither is given, the command fails with an error.
 
+### Export options
+
+Options that depend on the notebook rather than on the machine running the export can be set in the same table:
+
+```python
+# /// script
+# requires-python = ">=3.13"
+# dependencies = ["marimo"]
+#
+# [tool.marimo-md-export]
+# output = "docs/recipes/pipeline-101.md"
+# assets-dir = "pipeline-101"
+# overflow = "scroll"
+# timeout = 600
+# marimo-args = ["--samples", "1000"]
+# ///
+```
+
+| Key | Command-line option | Value |
+|---|---|---|
+| `assets-dir` | `--assets-dir` | A path, resolved against the output file's directory |
+| `overflow` | `--overflow` | `"wrap"` or `"scroll"` |
+| `timeout` | `--timeout` | A positive number of seconds |
+| `marimo-args` | `--marimo-args` | A list of strings, forwarded to the notebook |
+
+An option passed on the command line takes precedence; pass `--timeout 0` or `--marimo-args ""` to clear a value set in the script block.
+Any other key in the table is an error, so a misspelt option fails the export instead of being ignored.
+
 ### Cells that raise
 
 By default, a cell that raises an exception fails the export: the command exits 1 and writes nothing.

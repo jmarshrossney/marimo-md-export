@@ -299,6 +299,42 @@ class TestReadScriptConfig:
         with pytest.raises(ValueError, match="output must be a string"):
             read_script_config(self._source("tool.marimo-md-export.output = 1"))
 
+    def test_reads_export_options(self):
+        source = self._source(
+            "[tool.marimo-md-export]",
+            'assets-dir = "assets"',
+            'overflow = "scroll"',
+            "timeout = 300",
+            'marimo-args = ["--n", "10"]',
+        )
+        assert read_script_config(source) == {
+            "assets-dir": "assets",
+            "overflow": "scroll",
+            "timeout": 300,
+            "marimo-args": ["--n", "10"],
+        }
+
+    def test_unknown_key_raises(self):
+        with pytest.raises(ValueError, match="unknown key 'overlow'"):
+            read_script_config(self._source('tool.marimo-md-export.overlow = "x"'))
+
+    @pytest.mark.parametrize(
+        ("line", "message"),
+        [
+            ('overflow = "hidden"', "overflow must be 'wrap' or 'scroll'"),
+            ("overflow = 1", "overflow must be a string"),
+            ('timeout = "60"', "timeout must be an integer"),
+            ("timeout = true", "timeout must be an integer"),
+            ("timeout = 0", "timeout must be positive"),
+            ('marimo-args = "--n 10"', "marimo-args must be a list"),
+            ("marimo-args = [10]", "marimo-args must be a list of strings"),
+            ("assets-dir = 1", "assets-dir must be a string"),
+        ],
+    )
+    def test_invalid_export_option_raises(self, line, message):
+        with pytest.raises(ValueError, match=message):
+            read_script_config(self._source("[tool.marimo-md-export]", line))
+
 
 def test_export_html_sets_no_js_env():
     """The no-JS flag is what makes mo.md() emit markdown rather than HTML."""
