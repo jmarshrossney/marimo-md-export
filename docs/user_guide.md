@@ -102,13 +102,28 @@ This runs `marimo-md-export` to produce a markdown page (with cell outputs injec
 Comments in a cell's code, and marimo's own `hide_code`, control how that cell appears in the export.
 Markers stay in the code shown on the page.
 
-### Hide code or output
+### Hide code
 
 `marimo-md-export` respects `hide_code`: a cell decorated with `@app.cell(hide_code=True)` (which the marimo editor does when you hide a cell's code) will be omitted from the export, while its outputs are still rendered.
+
+```python
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md("Only this text appears on the page.")
+```
+
+### Hide output
 
 Cell outputs are rendered in the export by default.
 If a cell produces output you don't want in the export, add `# @suppress` anywhere inside the cell.
 The cell's code block still appears in the markdown.
+
+```python
+@app.cell
+def _(df):
+    # @suppress
+    print(df.describe())
+```
 
 ### Cells that raise
 
@@ -132,6 +147,13 @@ Cells that depend on one that raised report an error of their own, so they fail 
 Long lines in console and other plain-text output wrap by default.
 Pass `--overflow scroll` to make them scroll horizontally instead.
 Add `# @scroll` or `# @wrap` to a cell to override this for that cell's output.
+
+```python
+@app.cell
+def _(results):
+    # @scroll
+    print(results.to_string())
+```
 
 ## Assets directory
 
