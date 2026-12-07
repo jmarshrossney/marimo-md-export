@@ -2,6 +2,17 @@
 
 ## Installation
 
+### One-off use
+
+To run without installing:
+
+```sh
+uvx marimo-md-export notebook.py output.md --sandbox
+```
+
+The notebook must declare its own dependencies inline, so that it runs as a stand-alone script (see [using marimo with inline script metadata](https://docs.astral.sh/uv/guides/integration/marimo/#using-marimo-with-inline-script-metadata)).
+See [Python environments](#python-environments) for what `--sandbox` does, and the alternatives.
+
 ### As a stand-alone tool
 
 === "uv"
@@ -10,21 +21,13 @@
     uv tool install marimo-md-export
     ```
 
-=== "pipx"
+=== "pip"
 
     ```sh
     pipx install marimo-md-export
     ```
 
 The `marimo-md-export` command is then available globally on your system.
-
-To run without installing:
-
-```sh
-uvx marimo-md-export notebook.py output.md
-```
-
-TODO: this needs a pipx / python equivalent and tab panel! And the tab panels should be linked
 
 ### As a project dependency
 
@@ -46,15 +49,80 @@ Install and add to your `pyproject.toml`:
 
 ### `plotly` extra
 
-Plotly figures can be rasterised to PNG during export, but this requires installing with the `plotly` extra
+Plotly figures can be rasterised to PNG during export, but this requires installing with the `plotly` extra:
 
-```sh
-uv add "marimo-md-export[plotly]"
-```
+=== "uv"
 
-TODO: tab panel with pip install isntructions too
+    ```sh
+    uv tool install "marimo-md-export[plotly]"  # stand-alone
+    uv add "marimo-md-export[plotly]"           # project dependency
+    ```
+
+=== "pip"
+
+    ```sh
+    pipx install "marimo-md-export[plotly]"  # stand-alone
+    pip install "marimo-md-export[plotly]"   # project dependency
+    ```
 
 This is done through [kaleido](https://github.com/plotly/Kaleido) and needs a Chromium-based browser (Chrome, Chromium, Edge, Brave, Vivaldi) to be installed.
+
+## Python environments
+
+`marimo-md-export` runs the notebook, so the notebook's dependencies must be installed wherever it runs.
+There are two options.
+
+### marimo-md-export's environment
+
+By default, the notebook runs in the same environment as `marimo-md-export`.
+If `marimo-md-export` is a project dependency, that is the project's environment, so the notebook can import anything the project installs, including the project itself:
+
+=== "uv"
+
+    ```sh
+    uv run marimo-md-export notebook.py output.md
+    ```
+
+=== "pip"
+
+    ```sh
+    source .venv/bin/activate
+    marimo-md-export notebook.py output.md
+    ```
+
+With `uvx`, add the notebook's dependencies with `--with`:
+
+```sh
+uvx --with numpy --with pandas marimo-md-export notebook.py output.md
+```
+
+### A sandbox
+
+With `--sandbox`, the notebook runs in an environment built from its [script block](https://docs.astral.sh/uv/guides/integration/marimo/#using-marimo-with-inline-script-metadata) instead:
+
+```python
+# /// script
+# dependencies = ["marimo", "numpy", "pandas"]
+# ///
+```
+
+```sh
+uvx marimo-md-export notebook.py output.md --sandbox
+```
+
+This keeps the notebook self-contained: the same script block serves `marimo edit --sandbox`.
+It needs [uv](https://docs.astral.sh/uv/) installed, and the notebook cannot import your project's own package unless the script block declares it.
+
+### Plotly figures
+
+`plotly` must be installed wherever the notebook runs, but `kaleido` (the `plotly` extra) must be installed alongside `marimo-md-export`, because figures are rasterised after the notebook has run.
+With `--sandbox`, that means `plotly` in the script block and the extra on `marimo-md-export`:
+
+```sh
+uvx --from "marimo-md-export[plotly]" marimo-md-export notebook.py output.md --sandbox
+```
+
+If a cell fails with `ModuleNotFoundError`, the export stops and suggests these options.
 
 ## Usage
 

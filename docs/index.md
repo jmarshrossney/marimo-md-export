@@ -12,7 +12,7 @@ uvx marimo-md-export notebook.py notebook.md --sandbox
 ```
 
 This writes `notebook.md`, with the cell outputs, and a `notebook_assets/` directory beside it.
-`--sandbox` runs the notebook in an environment built from its [script block](https://docs.marimo.io/guides/package_management/inlining_dependencies/), so its dependencies don't need installing alongside `marimo-md-export`.
+`--sandbox` runs the notebook in an environment built from its [script block](https://docs.astral.sh/uv/guides/integration/marimo/#using-marimo-with-inline-script-metadata), so its dependencies don't need installing alongside `marimo-md-export` (see [Python environments](user_guide.md#python-environments)).
 
 See the [User guide](user_guide.md) for installation, integrating with a docs site, and controlling the output.
 
