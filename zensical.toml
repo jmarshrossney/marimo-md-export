@@ -27,10 +27,9 @@ exclude_docs = "adr/"
 
 nav = [
   { "Home" = "index.md" },
-  { "Getting Started" = "getting_started.md" },
-  { "CLI Reference" = "cli.md" },
+  { "User guide" = "user_guide.md" },
   { "Example" = "example.md" },
-  { "Troubleshooting" = "troubleshooting.md" },
+  { "Reference" = "reference.md" },
 ]
 
 extra_javascript = [

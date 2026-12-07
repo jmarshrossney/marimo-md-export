@@ -164,6 +164,12 @@ class TestRunWithVisibleOutput:
         )
         assert result.returncode == 42
 
+    def test_missing_executable_raises(self):
+        with pytest.raises(RuntimeError, match="not found on PATH"):
+            _run_with_visible_output(
+                ["marimo-md-export-no-such-command"], env=self.env, timeout=10
+            )
+
     def test_timeout(self):
         with pytest.raises(subprocess.TimeoutExpired):
             _run_with_visible_output(
@@ -416,3 +422,26 @@ def test_export_md_does_not_set_no_js_env():
         export_md(Path("notebook.py"))
 
     assert "MARIMO_NO_JS" not in captured
+
+
+@pytest.mark.parametrize("export", [export_html, export_md])
+@pytest.mark.parametrize(
+    ("sandbox", "prefix"),
+    [
+        # Looked up on PATH, so the notebook runs in the caller's environment.
+        (False, ["marimo"]),
+        # The notebook runs in a sandbox either way, so this tool's own marimo.
+        (True, [sys.executable, "-m", "marimo"]),
+    ],
+)
+def test_marimo_command(export, sandbox, prefix):
+    captured = []
+
+    def _fake(cmd, *, env, timeout):
+        captured.extend(cmd)
+        return subprocess.CompletedProcess(args=cmd, returncode=0, stdout="", stderr="")
+
+    with patch("marimo_md_export.export._run_with_visible_output", side_effect=_fake):
+        export(Path("notebook.py"), sandbox=sandbox)
+
+    assert captured[: len(prefix)] == prefix

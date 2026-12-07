@@ -50,8 +50,7 @@ docs:
   zensical build
 ```
 
-This runs `marimo-md-export` to produce a markdown page (with cell outputs injected) and its assets directory, then builds the site.
-The page is written to `docs/example.md`, the path the example notebook declares in its script block.
+This runs `marimo-md-export` to produce a markdown page (with cell outputs injected) at `docs/example.md` (in this case, the output path is declared in the script's metadata block), then builds the site.
 
 ## Developer setup
 
@@ -68,7 +67,7 @@ just     # runs everything
 just -l  # list commands
 ```
 
-If you don't have `just` on your PATH, prefix with `uv run`.
+Prefix with `uv run` (or use something like `direnv` to automatically activate the environment).
 
 Install [`pre-commit`](https://pre-commit.com/) so that the hooks in [`.pre-commit-config.yaml`](.pre-commit-config.yaml) run before each commit:
 

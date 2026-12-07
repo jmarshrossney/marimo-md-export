@@ -17,10 +17,31 @@ _SCRIPT_BLOCK_RE = re.compile(
 )
 
 
+_MARIMO_NOT_FOUND = (
+    "marimo was not found on PATH. Without --sandbox, the notebook runs with "
+    "the first marimo on PATH: activate your project's environment, or use "
+    "`uv run`, or pass --sandbox."
+)
+
+
+def _marimo(sandbox: bool) -> list[str]:
+    """Return the command that runs marimo.
+
+    Without ``sandbox``, the first ``marimo`` on ``PATH``, so the notebook runs
+    in the caller's environment (a project's, under ``uv run``) rather than
+    this tool's. With it, this tool's own marimo, since the notebook runs in an
+    environment built from its script block either way.
+    """
+    return [sys.executable, "-m", "marimo"] if sandbox else ["marimo"]
+
+
 def _run_with_visible_output(
     cmd: list[str], *, env: dict[str, str], timeout: int | None
 ) -> subprocess.CompletedProcess[str]:
-    """Run *cmd* with stdout inherited (visible) and stderr captured."""
+    """Run *cmd* with stdout inherited (visible) and stderr captured.
+
+    Raises ``RuntimeError`` if marimo is not on ``PATH``.
+    """
     stderr_lines: list[str] = []
 
     def _reader(pipe: subprocess.Popen) -> None:
@@ -29,9 +50,13 @@ def _run_with_visible_output(
             sys.stderr.write(line)
             stderr_lines.append(line)
 
-    with subprocess.Popen(
-        cmd, stdout=None, stderr=subprocess.PIPE, text=True, env=env
-    ) as process:
+    try:
+        process = subprocess.Popen(
+            cmd, stdout=None, stderr=subprocess.PIPE, text=True, env=env
+        )
+    except FileNotFoundError:
+        raise RuntimeError(_MARIMO_NOT_FOUND) from None
+    with process:
         t = threading.Thread(target=_reader, args=(process,), daemon=True)
         t.start()
         try:
@@ -68,7 +93,7 @@ def export_html(
         tmp = Path(f.name)
     try:
         cmd = [
-            "marimo",
+            *_marimo(sandbox),
             "export",
             "html",
             str(notebook),
@@ -125,7 +150,15 @@ def export_md(
     with tempfile.NamedTemporaryFile(suffix=".md", delete=False) as f:
         tmp = Path(f.name)
     try:
-        cmd = ["marimo", "export", "md", str(notebook), "-o", str(tmp), "--force"]
+        cmd = [
+            *_marimo(sandbox),
+            "export",
+            "md",
+            str(notebook),
+            "-o",
+            str(tmp),
+            "--force",
+        ]
         if sandbox:
             cmd.append("--sandbox")
         else:

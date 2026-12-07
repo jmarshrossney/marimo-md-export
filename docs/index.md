@@ -28,15 +28,14 @@ Essentially, `marimo-md-export` is a **stop-gap solution** for me to easily inte
 Different cell outputs are handled as follows:
 
 - `mo.md()` outputs are emitted as plain markdown, including f-strings: interpolated values are substituted, and math stays as `$...$`.
-- Figures are written to the assets directory and linked with `![alt](path)`, or embedded as base64 `<img>` tags if `--self-contained` is given.
+- Figures are written to the assets directory and linked with `![alt](path)`, or embedded as base64 `<img>` tags if `--self-contained` is given. (Plotly figures require the `plotly` extra).
 - Tables are converted to GFM markdown tables where possible, falling back to raw HTML for tables with merged cells.
 - Console output (stdout and stderr) is captured and rendered as `<pre>` blocks.
 - JSON values (dicts, lists) are pretty-printed in code blocks, with marimo type prefixes stripped.
-- Error outputs are rendered as plain-text `<pre>` blocks with the traceback and exception message, if the cell is marked `# @raises` (see [Getting Started](getting_started.md#cells-that-raise)); otherwise a cell that raises fails the export.
-- Plotly figures are rendered to PNG, with the `plotly` extra installed (see [Getting Started](getting_started.md#plotly-figures)).
 - SVG graphics and other HTML outputs are passed through as-is.
 - Unsupported output types (vega, jupyter widgets, etc.) produce placeholder comments.
 - The outputs of any cells marked with `# @suppress` are ignored (but the cell itself still appears).
+- If a cell is marked `# @raises`, error outputs are rendered as plain-text `<pre>` blocks with the traceback and exception message, rather than failing the export.
 
 The [example page](example.md) shows how these look in practice.
 
@@ -48,7 +47,6 @@ Vega charts, Jupyter widgets, and other rich outputs cannot be rendered in stati
 These produce a placeholder comment (e.g. `<!-- unsupported output type: application/vnd.vega.v5+json -->`).
 
 `mo.ui` widgets have no working form in a static page, so sliders, buttons and the like are exported as inert markup.
-`mo.ui.table` becomes a markdown table only when given a DataFrame; given a list or dict, it is exported as that object's Python repr.
 
 **Exported documents can be large and unwieldy.**
 
