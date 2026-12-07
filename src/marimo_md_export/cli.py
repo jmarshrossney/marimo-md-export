@@ -175,6 +175,16 @@ def main(
             "`# @raises`, or `# @raises ExceptionType`.",
             err=True,
         )
+        if any("raised ModuleNotFoundError" in p for p in problems):
+            typer.echo(
+                "A module is missing: declare it in the notebook's script block"
+                + (
+                    "."
+                    if sandbox
+                    else " and pass --sandbox, or run in an environment that has it."
+                ),
+                err=True,
+            )
         raise typer.Exit(1)
 
     if overflow == "scroll":

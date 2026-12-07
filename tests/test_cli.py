@@ -509,6 +509,22 @@ class TestRaisesMarker:
         assert "should raise KeyError but raised ValueError" in result.stderr
         assert not output.exists()
 
+    def test_unmarked_fails_without_missing_module_hint(self, tmp_path):
+        result, _ = self._export(tmp_path)
+        assert "--sandbox" not in result.stderr
+
+    def test_missing_module_suggests_sandbox(self, tmp_path):
+        notebook = tmp_path / "missing.py"
+        notebook.write_text(
+            _RAISING_NOTEBOOK.replace(
+                'raise ValueError("deliberate")', "import no_such_module_xyz"
+            ).format(header="", marker="")
+        )
+        result = runner.invoke(app, [str(notebook), str(tmp_path / "out.md")])
+        assert result.exit_code == 1
+        assert "raised ModuleNotFoundError" in result.stderr
+        assert "pass --sandbox" in result.stderr
+
     def test_allow_errors_rejected(self, tmp_path):
         header = (
             "# /// script\n# [tool.marimo-md-export]\n# allow-errors = true\n# ///\n\n"
