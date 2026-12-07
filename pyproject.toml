@@ -6,7 +6,7 @@ build-backend = "uv_build"
 
 [project]
 name = "marimo-md-export"
-version = "0.11.0rc3"
+version = "0.11.0"
 description = "A minimal solution for exporting marimo notebooks to markdown *with* rendered HTML outputs, designed for mkdocs/zensical sites."
 authors = [
     { name = "Joe Marsh Rossney", email = "17361029+jmarshrossney@users.noreply.github.com" }
@@ -153,7 +153,3 @@ convention = "google"
 # [dependency-groups] must be at or below the version that existed a week ago,
 # or resolution fails outright.
 exclude-newer = "1 week"
-# NOTE: review on or after 2026-12-07 and remove once mkdocs-typer2 0.4.2 is past
-# the cooldown. 0.4.2 (released 2026-11-30) fixes the CLI reference page for
-# typer >= 0.29, which dropped TyperOption.type.
-exclude-newer-package = { mkdocs-typer2 = "2026-12-01T00:00:00Z" }
