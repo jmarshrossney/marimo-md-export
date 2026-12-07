@@ -1,5 +1,95 @@
 # Troubleshooting
 
+## A cell fails with `ModuleNotFoundError`
+
+`marimo-md-export` runs the notebook, so the notebook's dependencies must be installed wherever it runs.
+There are two options.
+
+**marimo-md-export's environment.**
+By default, the notebook runs in the same environment as `marimo-md-export`.
+If `marimo-md-export` is a project dependency, that is the project's environment (see [below](#my-docs-show-the-released-version-of-my-package)).
+With `uvx`, add the notebook's dependencies with `--with`:
+
+```sh
+uvx --with numpy --with pandas marimo-md-export notebook.py output.md
+```
+
+**A sandbox.**
+With `--sandbox`, the notebook runs in an environment built from its [script block](https://docs.astral.sh/uv/guides/integration/marimo/#using-marimo-with-inline-script-metadata) instead:
+
+```python
+# /// script
+# dependencies = ["marimo", "numpy", "pandas"]
+# ///
+```
+
+This keeps the notebook self-contained: the same script block serves `marimo edit --sandbox`.
+It needs [uv](https://docs.astral.sh/uv/) installed, and the notebook cannot import your project's own package unless the script block declares it.
+
+## My docs show the released version of my package
+
+With `--sandbox`, the notebook imports your package as its script block declares it, so the page shows the published version, not your working tree.
+The export also fails before the first release, or before a pinned tag is pushed.
+
+To render the working tree, add `marimo-md-export` as a project dependency and run it in the project's environment, without `--sandbox`.
+
+Install and add to your `pyproject.toml`:
+
+=== "uv"
+
+    ```sh
+    uv add marimo-md-export
+    ```
+
+=== "pip"
+
+    ```sh
+    pip install marimo-md-export
+    ```
+
+    Then manually add `marimo-md-export` to `pyproject.toml`.
+
+Then run it in the project's environment:
+
+=== "uv"
+
+    ```sh
+    uv run marimo-md-export notebook.py output.md
+    ```
+
+=== "pip"
+
+    ```sh
+    source .venv/bin/activate
+    marimo-md-export notebook.py output.md
+    ```
+
+The notebook can then import anything the project installs, including the project itself, but its script block is no longer used.
+
+## Plotly figures appear as placeholder comments
+
+Rasterising plotly figures needs the `plotly` extra, which installs [kaleido](https://github.com/plotly/Kaleido).
+`plotly` itself must be installed wherever the notebook runs, but `kaleido` must be installed alongside `marimo-md-export`, because figures are rasterised after the notebook has run.
+With `--sandbox`, that means `plotly` in the script block and the extra on `marimo-md-export`.
+
+=== "uv"
+
+    ```sh
+    uvx --from "marimo-md-export[plotly]" marimo-md-export notebook.py output.md --sandbox  # one-off
+    uv tool install "marimo-md-export[plotly]"  # stand-alone
+    uv add "marimo-md-export[plotly]"           # project dependency
+    ```
+
+=== "pip"
+
+    ```sh
+    pipx install "marimo-md-export[plotly]"  # stand-alone
+    pip install "marimo-md-export[plotly]"   # project dependency
+    ```
+
+kaleido also needs a Chromium-based browser (Chrome, Chromium, Edge, Brave or Vivaldi).
+If yours is not found, point `BROWSER_PATH` at it, or run `kaleido_get_chrome` to download one.
+
 ## Some `mo.md()` cells show their code
 
 "Normal" `mo.md("""...""")` cells are converted directly to markdown.

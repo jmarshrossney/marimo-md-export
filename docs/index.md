@@ -5,17 +5,6 @@
 A CLI tool that wraps [`marimo export`](https://docs.marimo.io/guides/exporting/), extracts rendered outputs from the HTML export, and injects them into the markdown export for every cell.
 The result is a markdown document with figures, tables, console output, and other outputs.
 
-## Quickstart
-
-```sh
-uvx marimo-md-export notebook.py notebook.md --sandbox
-```
-
-This writes `notebook.md`, with the cell outputs, and a `notebook_assets/` directory beside it.
-`--sandbox` runs the notebook in an environment built from its [script block](https://docs.astral.sh/uv/guides/integration/marimo/#using-marimo-with-inline-script-metadata), so its dependencies don't need installing alongside `marimo-md-export` (see [Python environments](user_guide.md#python-environments)).
-
-See the [User guide](user_guide.md) for installation, integrating with a docs site, and controlling the output.
-
 ## Motivations
 
 Marimo supports markdown representations of notebooks (e.g. through `marimo export md`), which can be integrated into markdown-based static site generators like [`mkdocs`](https://www.mkdocs.org/) or [`zensical`](https://zensical.org/).

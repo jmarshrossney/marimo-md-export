@@ -1,19 +1,44 @@
 # User guide
 
-## Installation
+`marimo-md-export` runs your notebook and writes a markdown page with its outputs, ready for a docs site.
+The notebook's dependencies must be available where it runs.
+The simplest way is to declare them in the notebook's [script block](https://docs.astral.sh/uv/guides/integration/marimo/#using-marimo-with-inline-script-metadata) (including your own package if the notebook imports it) and pass `--sandbox`.
 
-### One-off use
+## Quickstart
 
-To run without installing:
+Prerequisites:
+
+1. [uv installed](https://docs.astral.sh/uv/getting-started/installation/)
+
+2. A [marimo](https://marimo.io/) notebook in the `.py` format[^1] with dependencies declared in its [PEP 723 metadata block](https://peps.python.org/pep-0723/)
+
+Take a look at the [example notebook](https://github.com/jmarshrossney/marimo-md-export/blob/main/examples/notebook.py).
 
 ```sh
 uvx marimo-md-export notebook.py output.md --sandbox
 ```
 
-The notebook must declare its own dependencies inline, so that it runs as a stand-alone script (see [using marimo with inline script metadata](https://docs.astral.sh/uv/guides/integration/marimo/#using-marimo-with-inline-script-metadata)).
-See [Python environments](#python-environments) for what `--sandbox` does, and the alternatives.
+[^1]: Using `.py` format as the notebook source means you can take advantage of Python tooling (linters, type checkers etc.) and `python notebook.py` just works.
 
-### As a stand-alone tool
+This writes `output.md` with rendered cell outputs, and an `output_assets/` directory containing the HTML notebook plus any figures:
+
+```text
+output.md
+output_assets/notebook.html
+output_assets/figure-1.png
+output_assets/figure-2.svg
+…
+```
+
+Existing files are overwritten by default.
+
+`--sandbox` runs the notebook in an environment built from its script block, so its dependencies don't need installing alongside `marimo-md-export`.
+If it fails with `ModuleNotFoundError`, see [Troubleshooting](troubleshooting.md#a-cell-fails-with-modulenotfounderror).
+
+There are several optional arguments: run `marimo-md-export --help`, or see the [Reference](reference.md#marimo-md-export), for all available options.
+The output path and other options can also be set in the notebook's script block (see [Script block options](reference.md#script-block-options)).
+
+### Installing as a stand-alone tool
 
 === "uv"
 
@@ -27,127 +52,7 @@ See [Python environments](#python-environments) for what `--sandbox` does, and t
     pipx install marimo-md-export
     ```
 
-The `marimo-md-export` command is then available globally on your system.
-
-### As a project dependency
-
-Install and add to your `pyproject.toml`:
-
-=== "uv"
-
-    ```sh
-    uv add marimo-md-export
-    ```
-
-=== "pip"
-
-    ```sh
-    pip install marimo-md-export
-    ```
-
-    Then manually add `marimo-md-export` to `pyproject.toml`.
-
-### `plotly` extra
-
-Plotly figures can be rasterised to PNG during export, but this requires installing with the `plotly` extra:
-
-=== "uv"
-
-    ```sh
-    uv tool install "marimo-md-export[plotly]"  # stand-alone
-    uv add "marimo-md-export[plotly]"           # project dependency
-    ```
-
-=== "pip"
-
-    ```sh
-    pipx install "marimo-md-export[plotly]"  # stand-alone
-    pip install "marimo-md-export[plotly]"   # project dependency
-    ```
-
-This is done through [kaleido](https://github.com/plotly/Kaleido) and needs a Chromium-based browser (Chrome, Chromium, Edge, Brave, Vivaldi) to be installed.
-
-## Python environments
-
-`marimo-md-export` runs the notebook, so the notebook's dependencies must be installed wherever it runs.
-There are two options.
-
-### marimo-md-export's environment
-
-By default, the notebook runs in the same environment as `marimo-md-export`.
-If `marimo-md-export` is a project dependency, that is the project's environment, so the notebook can import anything the project installs, including the project itself:
-
-=== "uv"
-
-    ```sh
-    uv run marimo-md-export notebook.py output.md
-    ```
-
-=== "pip"
-
-    ```sh
-    source .venv/bin/activate
-    marimo-md-export notebook.py output.md
-    ```
-
-With `uvx`, add the notebook's dependencies with `--with`:
-
-```sh
-uvx --with numpy --with pandas marimo-md-export notebook.py output.md
-```
-
-### A sandbox
-
-With `--sandbox`, the notebook runs in an environment built from its [script block](https://docs.astral.sh/uv/guides/integration/marimo/#using-marimo-with-inline-script-metadata) instead:
-
-```python
-# /// script
-# dependencies = ["marimo", "numpy", "pandas"]
-# ///
-```
-
-```sh
-uvx marimo-md-export notebook.py output.md --sandbox
-```
-
-This keeps the notebook self-contained: the same script block serves `marimo edit --sandbox`.
-It needs [uv](https://docs.astral.sh/uv/) installed, and the notebook cannot import your project's own package unless the script block declares it.
-
-### Plotly figures
-
-`plotly` must be installed wherever the notebook runs, but `kaleido` (the `plotly` extra) must be installed alongside `marimo-md-export`, because figures are rasterised after the notebook has run.
-With `--sandbox`, that means `plotly` in the script block and the extra on `marimo-md-export`:
-
-```sh
-uvx --from "marimo-md-export[plotly]" marimo-md-export notebook.py output.md --sandbox
-```
-
-If a cell fails with `ModuleNotFoundError`, the export stops and suggests these options.
-
-## Usage
-
-### Write your notebook
-
-This tool requires marimo notebooks in `.py` format (not `.md`).[^1]
-
-[^1]: Using `.py` format as the notebook source means you can take advantage of Python tooling (linters, type checkers etc.) and `python notebook.py` just works.
-
-Take a look at the [example notebook](https://github.com/jmarshrossney/marimo-md-export/blob/main/examples/notebook.py), or see the [Marimo docs](https://docs.marimo.io/) for guidance.
-
-### Run the export
-
-`marimo-md-export` requires, at minimum, the `.py` marimo notebook and the output path for the `.md` export.
-
-```sh
-marimo-md-export notebook.py output.md
-```
-
-!!! warning "Existing files are overwritten by default."
-
-    To ensure fully non-interactive operation, `--force` is always passed to `marimo export`, suppressing file-overwrite prompts.
-
-There are several optional arguments: run `marimo-md-export --help`, or see the [Reference](reference.md#marimo-md-export), for all available options.
-The output path and most options can also be set in the notebook's script block (see [Script block options](reference.md#script-block-options)).
+The `marimo-md-export` command is then available globally on your system, and can be run without `uvx`.
 
 ## Integrating with documentation sites
 
@@ -155,15 +60,16 @@ The output path and most options can also be set in the notebook's script block 
 
 My suggestion is to add an extra build step that converts your notebook(s) before building the site (and to gitignore the outputs).
 
-For example, this project uses the following [just](https://github.com/casey/just) recipe:
+For example, as a [just](https://github.com/casey/just) recipe:
 
 ```just
 docs:
-  marimo-md-export examples/notebook.py
+  uvx marimo-md-export@0.11.0 notebook.py docs/notebook.md --sandbox
   zensical build
 ```
 
-This runs `marimo-md-export` to produce a markdown page (with cell outputs injected) at `docs/example.md` (in this case, the output path is declared in the script's [metadata block](reference.md#script-block-options)), then builds the site.
+This runs `marimo-md-export` to produce a markdown page (with cell outputs injected) at `docs/notebook.md`, then builds the site.
+Pinning the version keeps the build from changing under you.
 
 ## Controlling the output
 
@@ -223,18 +129,13 @@ def _(results):
     print(results.to_string())
 ```
 
-## Assets directory
+## Plotly figures
 
-By default, any auxiliary files are written under `{output_stem}_assets/` beside the markdown file.
-This includes the output of `marimo export html` (given `--keep-html`, the default) and any images (given `--no-self-contained`, the default).
+Plotly figures can be rasterised to PNG during export, but this requires installing with the `plotly` extra:
 
-For `docs/example.md` that means:
-
-```text
-docs/example.md
-docs/example_assets/notebook.html
-docs/example_assets/figure-1.png
-docs/example_assets/figure-2.svg
-…
+```sh
+uvx --from "marimo-md-export[plotly]" marimo-md-export notebook.py output.md --sandbox
 ```
 
+This is done through [kaleido](https://github.com/plotly/Kaleido) and needs a Chromium-based browser (Chrome, Chromium, Edge, Brave, Vivaldi) to be installed.
+If figures appear as placeholder comments, see [Troubleshooting](troubleshooting.md#plotly-figures-appear-as-placeholder-comments).
