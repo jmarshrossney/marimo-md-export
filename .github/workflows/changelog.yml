@@ -1,0 +1,33 @@
+# Maintained by jmarshrossney/python-package-template: `copier update` merges
+# template changes into this file, and local edits here will conflict.
+#
+# Each pull request's description carries its CHANGELOG.md line in a
+# `## Changelog` section, which `just changelog` collects on main at release:
+# see dev/changelog.py. Rerun on `edited`, so fixing the description fixes the
+# check.
+
+name: changelog
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+
+jobs:
+  changelog:
+    runs-on: ubuntu-latest
+    steps:
+      # The merge commit and its first parent, the base: their diff is what
+      # the pull request changes.
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 2
+      # The body reaches the script through the environment, never the script
+      # text, where a crafted description could run as shell.
+      - uses: astral-sh/setup-uv@v8.1.0
+      - run: uv run --quiet --script dev/changelog.py check --base HEAD^1
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}

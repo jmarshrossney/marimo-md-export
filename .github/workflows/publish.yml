@@ -1,3 +1,7 @@
+# Maintained by jmarshrossney/python-package-template: `copier update` merges
+# template changes into this file, and local edits here will conflict.
+# Put other release steps in a workflow of your own.
+
 name: Publish to PyPI
 
 # Publishing workflow with two trigger modes:

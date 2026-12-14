@@ -1,3 +1,8 @@
+# Maintained by jmarshrossney/python-package-template: `copier update` merges
+# template changes into this file, and local edits here will conflict.
+# Put project setup steps in `.github/actions/setup/action.yml`, which each job
+# runs if it exists, and other jobs in a workflow of your own.
+
 name: ci
 
 on:
@@ -19,8 +24,13 @@ jobs:
       - uses: astral-sh/setup-uv@v8.1.0
       # `dev` includes rust-just, so `just` is available via `uv run just`.
       - run: uv sync --group dev --locked
+      # `copier update` never writes the justfile, so the recipes it maintains
+      # reach the project only if the justfile imports them.
+      - run: |
+          grep -qE "^import\??[[:space:]]+['\"]template\.just['\"]" justfile \
+            || { echo "::error::justfile does not import template.just, so receives no template recipes: replace it with a fresh render's"; exit 1; }
       - run: uv run just lint-check
-      - run: uv run just check-canonical
+      - run: uv run just lint-notebooks
       - run: uv run just typecheck
 
   # The Pythons to test are the `Programming Language :: Python :: 3.x`
@@ -87,4 +97,6 @@ jobs:
         if: hashFiles('.github/actions/setup/action.yml') != ''
       - uses: astral-sh/setup-uv@v8.1.0
       - run: uv build
+      # Dependencies resolve from the wheel's metadata alone, as for a PyPI
+      # user: a failure here means the published wheel cannot be installed.
       - run: uv run --isolated --no-project --with dist/*.whl python -c "import marimo_md_export"
