@@ -53,7 +53,10 @@ def fail(message: str) -> NoReturn:
 
 
 def line_of(body: str) -> str | None:
-    """Return the changelog line of a pull request body.
+    """Return the changelog line of a pull request body, with `\\n` line endings.
+
+    GitHub stores a body edited in its web editor with `\\r\\n` endings, which
+    the headings' `$` does not match: callers convert them first.
 
     Returns None for `none`. Exits with an error naming every way the
     `## Changelog` section breaks the format.
@@ -101,6 +104,7 @@ def line_of(body: str) -> str | None:
 
 def check(body: str, base: str | None) -> None:
     """Check a pull request's body and, given its base, that it leaves CHANGELOG.md."""
+    body = body.replace("\r\n", "\n")
     line = line_of(body)
     if not AI_USE.search(body):
         fail("no '## AI use' section: add one after '## Changelog'")
@@ -170,7 +174,7 @@ def add(version: str | None, source: str | None) -> None:
     for pr in sorted(merged(source), key=lambda pr: pr["number"]):
         if pr["number"] in linked:
             continue
-        body = pr.get("body") or ""
+        body = (pr.get("body") or "").replace("\r\n", "\n")
         if not SECTION.search(body):
             missing.append(pr["number"])
             continue
