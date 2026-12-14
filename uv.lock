@@ -922,25 +922,25 @@ provides-extras = ["plotly"]
 dev = [
     { name = "graphviz", specifier = ">=0.21" },
     { name = "kaleido", specifier = ">=1.0" },
-    { name = "marimo", specifier = ">=0.23.16" },
+    { name = "marimo", specifier = ">=0.26.0" },
     { name = "matplotlib", specifier = ">=3.10.9" },
     { name = "mkdocs-typer2", specifier = ">=0.4.2" },
-    { name = "mkdocstrings-python", specifier = ">=2.0.5" },
+    { name = "mkdocstrings-python" },
     { name = "numpy", specifier = ">=2.4.4" },
     { name = "pandas", specifier = ">=3.0.2" },
     { name = "plotly", specifier = ">=6.1.1" },
-    { name = "pre-commit", specifier = ">=4.6.1" },
-    { name = "pyright", specifier = ">=1.1.411" },
-    { name = "pytest", specifier = ">=9.1.1" },
-    { name = "pytest-cov", specifier = ">=7.1.0" },
-    { name = "ruff", specifier = ">=0.16.1" },
-    { name = "rust-just", specifier = ">=1.57.0" },
-    { name = "zensical", specifier = ">=0.0.52" },
+    { name = "pre-commit" },
+    { name = "pyright" },
+    { name = "pytest", specifier = ">=9.0.0" },
+    { name = "pytest-cov" },
+    { name = "ruff" },
+    { name = "rust-just", specifier = ">=1.45.0" },
+    { name = "zensical" },
 ]
 docs = [
     { name = "mkdocs-typer2", specifier = ">=0.4.2" },
-    { name = "mkdocstrings-python", specifier = ">=2.0.5" },
-    { name = "zensical", specifier = ">=0.0.52" },
+    { name = "mkdocstrings-python" },
+    { name = "zensical" },
 ]
 examples = [
     { name = "graphviz", specifier = ">=0.21" },
@@ -957,8 +957,8 @@ test = [
     { name = "numpy", specifier = ">=2.4.4" },
     { name = "pandas", specifier = ">=3.0.2" },
     { name = "plotly", specifier = ">=6.1.1" },
-    { name = "pytest", specifier = ">=9.1.1" },
-    { name = "pytest-cov", specifier = ">=7.1.0" },
+    { name = "pytest", specifier = ">=9.0.0" },
+    { name = "pytest-cov" },
 ]
 
 [[package]]

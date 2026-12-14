@@ -41,11 +41,20 @@ Prefix with `uv run` if `just` is not on your PATH.
 `just docs` only builds the site from what is already exported.
 
 The build, lint and CI configuration comes from [python-package-template](https://github.com/jmarshrossney/python-package-template), recorded in `.copier-answers.yml`, and is updated with `copier update`.
-Edits to the justfile, `pyproject.toml`'s tool configuration or the template's workflows will conflict on update.
-Project recipes go in `marimo-md-export.just`, system dependencies for CI in `.github/actions/setup/action.yml`, and extra CI in its own workflow file.
+Edits to `template.just`, `pyproject.toml`'s tool configuration or the template's workflows will conflict on update.
+Project recipes go in `justfile`, which imports `template.just` and is never updated; a recipe there with the name of one in `template.just` replaces it.
+System dependencies for CI go in `.github/actions/setup/action.yml`, and extra CI in its own workflow file.
 
 Tests live in `tests/`, one file per module.
 Fixtures should capture real marimo output rather than hand-written HTML; a fixture invented by hand may pass while the real export breaks.
+
+## Pull requests and the changelog
+
+Never edit `CHANGELOG.md`: CI fails a pull request that does.
+Write its line in the `## Changelog` section of the pull request description instead: what changes for users, in one or two sentences, without links, or `none`; start it `Breaking: ` if they must act, and give the steps in the description.
+`just changelog <version>` collects those lines into `CHANGELOG.md` on `main` at release.
+Fill in the `## AI use` section below it too; CI requires the section.
+`.github/pull_request_template.md` provides both.
 
 ## Prose
 

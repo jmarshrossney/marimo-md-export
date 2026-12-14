@@ -29,6 +29,11 @@ The package is around 1400 lines across nine small modules, and I want to keep i
 A pull request that adds a lot of machinery for a narrow feature will get a request to slim it down, even if the feature itself is a good idea.
 If your change needs a new dependency, new abstraction layer, or a new configuration surface, say why in the PR description.
 
+Fill in the `## Changelog` section of the description: one line saying what changes for users, in one or two sentences and without links, or `none`.
+Start it `Breaking: ` if users must act, and give the steps in the description, which the line will link to.
+CI checks the format, and fails a pull request that edits `CHANGELOG.md`: I collect the lines into it at release.
+Below it, the `## AI use` section says which parts were written or reviewed by AI, and which tools were used, or `none`; CI checks only that it is there.
+
 ## Possible HTML-first rewrite
 
 There is a standing idea in [issue #9](https://github.com/jmarshrossney/marimo-md-export/issues/9): stop injecting HTML chunks into `marimo export md`, and instead build the markdown from the HTML export alone.

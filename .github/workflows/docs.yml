@@ -1,3 +1,8 @@
+# Maintained by jmarshrossney/python-package-template: `copier update` merges
+# template changes into this file, and local edits here will conflict.
+# Put project setup steps in `.github/actions/setup/action.yml`, which this
+# workflow runs if it exists.
+
 name: docs
 
 on:

@@ -1,8 +1,12 @@
+# Maintained by jmarshrossney/python-package-template: `copier update` merges
+# template changes into this file, and local edits here will conflict.
+# pre-commit has no include, so hooks added here are merged on every update.
+
 repos:
 
   - repo: https://github.com/astral-sh/uv-pre-commit
     # uv version.
-    rev: 0.13.7
+    rev: 0.13.10
     hooks:
       # Update lockfile.
       - id: uv-lock
@@ -24,7 +28,7 @@ repos:
         args: [ --fix ]
 
   - repo: https://github.com/jmarshrossney/desphinx
-    rev: v0.1.0
+    rev: v0.1.1
     hooks:
       # Rewrite reST/Sphinx markup in docstrings and comments as Markdown.
       # The style must match `docstring_style` in zensical.toml. Quoted so
