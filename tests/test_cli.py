@@ -50,6 +50,7 @@ def test_full_pipeline(tmp_path, example_notebook):
     assert "<pre" in md, "text output should be wrapped in a pre block"
 
     assert "Figures" in md
+    assert "/// tab | Table\n    new: true\n\n| Quantity |" in md
 
     assets = tmp_path / "output_assets"
     assert assets.is_dir()

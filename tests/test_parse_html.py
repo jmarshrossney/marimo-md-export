@@ -10,11 +10,12 @@ import hashlib
 import json
 import sys
 from html import escape
+from pathlib import Path
 
 import pytest
 
 from marimo_md_export.models import Cell
-from marimo_md_export.parse_html import check_errors, extract_outputs
+from marimo_md_export.parse_html import _img, check_errors, extract_outputs, split_tabs
 
 
 def _marimo_attr(value: str) -> str:
@@ -1316,3 +1317,42 @@ class TestCheckErrors:
         assert problems == [
             "cell 2 raised Ancestor raised: An ancestor raised an exception (KeyError):"
         ]
+
+
+def _tabs_fixture(name: str) -> dict:
+    """A tabs cell captured from marimo; tests/fixtures/tabs.json says how."""
+    path = Path(__file__).parent / "fixtures" / "tabs.json"
+    return json.loads(path.read_text())[name]
+
+
+def test_tabs_extracted_from_escaped_markdown():
+    cell = _tabs_fixture("dataframe_markdown_html")
+    out = extract_outputs(_make_html([cell]))[cell["code_hash"]]
+    assert out.output_type == "tabs"
+    assert out.raw_html.startswith("<marimo-tabs")
+
+
+def test_split_tabs_classifies_each_pane():
+    cell = _tabs_fixture("dataframe_markdown_html")
+    out = extract_outputs(_make_html([cell]))[cell["code_hash"]]
+    tabs = split_tabs(out.raw_html)
+    assert [label for label, _ in tabs] == ["Table", "Prose", "Nested"]
+    assert [pane and pane[0] for _, pane in tabs] == ["table", "html", "html"]
+    assert "<em>html</em>" in str(tabs[2][1])
+
+
+def test_split_tabs_figure_value_and_nested_tabs():
+    cell = _tabs_fixture("figure_value_nested")
+    out = extract_outputs(_make_html([cell]))[cell["code_hash"]]
+    tabs = split_tabs(out.raw_html)
+    assert [label for label, _ in tabs] == ["Fig", "Value", "Inner"]
+    fig, value, inner = (pane for _, pane in tabs)
+    assert fig == ("figure", _img(_PNG_DATA, "png"))
+    assert value == ("html", "<span>42</span>")
+    assert inner is not None
+    assert inner[0] == "tabs"
+    assert [label for label, _ in split_tabs(inner[1])] == ["A", "B [x]"]
+
+
+def test_split_tabs_without_tabs_element():
+    assert split_tabs("<div>no tabs</div>") == []
