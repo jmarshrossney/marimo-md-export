@@ -110,6 +110,7 @@ def _(np, pd, x):
         }
     )
     df
+    return (df,)
 
 
 @app.cell(hide_code=True)
@@ -417,6 +418,31 @@ def _(mo):
         ],
         justify="start",
         gap=2,
+    )
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md("""
+    ## Tabs
+
+    `mo.ui.tabs` exports as `pymdownx.blocks.tab` blocks, one per tab, and each tab's content is handled as a cell output would be.
+    Enable `pymdownx.blocks.tab` in your docs configuration, with `alternate_style = true` to match `pymdownx.tabbed`.
+    """)
+
+
+@app.cell
+def _(df, mo):
+    mo.ui.tabs(
+        {
+            "Table": df,
+            "Markdown": mo.md(
+                "Markdown with **bold** text and a [link](https://marimo.io)."
+            ),
+            "HTML": mo.Html(
+                "<div><p>Nested <em>HTML</em>:</p><ul><li>one</li><li>two</li></ul></div>"
+            ),
+        }
     )
 
 

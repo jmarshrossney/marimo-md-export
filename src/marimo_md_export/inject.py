@@ -5,6 +5,7 @@ import re
 from bs4 import BeautifulSoup
 
 from .models import Cell, ExtractedOutput
+from .parse_html import split_tabs
 
 _PRE_STYLE_WRAP = "white-space: pre-wrap; overflow-wrap: break-word;"
 _PRE_STYLE_SCROLL = "white-space: pre; overflow-x: auto;"
@@ -106,6 +107,34 @@ def _escape_brackets_in_html(html: str) -> str:
     )
 
 
+def _format_body(output_type: str, html: str, pre_style: str) -> str:
+    if output_type == "table":
+        gfm = _table_to_gfm(html)
+        if gfm is not None:
+            return gfm
+    elif output_type == "tabs":
+        return _format_tabs(html, pre_style)
+    elif output_type in ("html", "figure", "markdown"):
+        # A "markdown" output reaching here is not from a mo.md() cell --
+        # e.g. a UI element whose no-JS fallback is markup. Treat it as the
+        # HTML it effectively is.
+        return _escape_brackets_in_html(html)
+    return _escape_brackets_in_pre(_inject_pre_style(html, pre_style))
+
+
+def _format_tabs(html: str, pre_style: str) -> str:
+    """Write ``mo.ui.tabs`` as ``pymdownx.blocks.tab`` blocks, one per tab.
+
+    The first tab starts a new set, so two tab outputs in a row stay apart.
+    """
+    blocks = []
+    for i, (label, pane) in enumerate(split_tabs(html)):
+        head = f"/// tab | {label}" + ("\n    new: true" if i == 0 else "")
+        body = _format_body(*pane, pre_style) if pane else ""
+        blocks.append(f"{head}\n\n{body}\n\n///")
+    return "\n\n".join(blocks)
+
+
 def _format_output(
     output: ExtractedOutput, pre_style: str, is_mo_md: bool = False
 ) -> str:
@@ -133,24 +162,7 @@ def _format_output(
     if output.media_html:
         parts.append(_escape_brackets_in_pre(output.media_html))
     if output.raw_html:
-        if output.output_type == "table":
-            gfm = _table_to_gfm(output.raw_html)
-            parts.append(
-                gfm
-                if gfm is not None
-                else _escape_brackets_in_pre(
-                    _inject_pre_style(output.raw_html, pre_style)
-                )
-            )
-        elif output.output_type in ("html", "figure", "markdown"):
-            # A "markdown" output reaching here is not from a mo.md() cell --
-            # e.g. a UI element whose no-JS fallback is markup. Treat it as the
-            # HTML it effectively is.
-            parts.append(_escape_brackets_in_html(output.raw_html))
-        else:
-            parts.append(
-                _escape_brackets_in_pre(_inject_pre_style(output.raw_html, pre_style))
-            )
+        parts.append(_format_body(output.output_type, output.raw_html, pre_style))
 
     return comment + "\n\n" + "\n\n".join(parts)
 

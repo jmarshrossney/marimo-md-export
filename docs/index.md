@@ -33,6 +33,7 @@ Different cell outputs are handled as follows:
 - Console output (stdout and stderr) is captured and rendered as `<pre>` blocks.
 - JSON values (dicts, lists) are pretty-printed in code blocks, with marimo type prefixes stripped.
 - SVG graphics and other HTML outputs are passed through as-is.
+- `mo.ui.tabs` becomes `pymdownx.blocks.tab` blocks, one per tab, and each tab's content is handled as above; see [Tabs](user_guide.md#tabs).
 - Unsupported output types (vega, jupyter widgets, etc.) produce placeholder comments.
 - The outputs of any cells marked with `# @suppress` are ignored (but the cell itself still appears).
 - If a cell is marked `# @raises`, error outputs are rendered as plain-text `<pre>` blocks with the traceback and exception message, rather than failing the export.

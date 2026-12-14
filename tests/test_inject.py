@@ -1,3 +1,6 @@
+import json
+from pathlib import Path
+
 from marimo_md_export.inject import (
     _PRE_STYLE_SCROLL,
     _PRE_STYLE_WRAP,
@@ -5,6 +8,7 @@ from marimo_md_export.inject import (
     inject_outputs,
 )
 from marimo_md_export.models import ExtractedOutput
+from marimo_md_export.parse_html import extract_outputs
 from marimo_md_export.parse_md import collect_cells
 
 
@@ -515,3 +519,52 @@ def test_table_to_gfm_range_index_dropped():
     from marimo_md_export.inject import _table_to_gfm
 
     assert _table_to_gfm(_DF_RANGE_INDEX) == _DF_EXPECTED
+
+
+def _tabs_output(name: str) -> ExtractedOutput:
+    """Extract a tabs cell captured from marimo; see tests/fixtures/tabs.json."""
+    path = Path(__file__).parent / "fixtures" / "tabs.json"
+    cell = json.loads(path.read_text())[name]
+    html = json.dumps({"session": {"cells": [cell]}}).encode()
+    return extract_outputs(html)[cell["code_hash"]]
+
+
+def _inject_one(output: ExtractedOutput) -> str:
+    md = _block("tabs")
+    cells = collect_cells(md)
+    result, _ = inject_outputs(md, cells, {cells[0].source_hash: output})
+    return result
+
+
+def test_tabs_become_tab_blocks():
+    result = _inject_one(_tabs_output("dataframe_markdown_html"))
+    body = result.split("-->\n\n", 1)[1]
+    assert body == (
+        "/// tab | Table\n"
+        "    new: true\n\n"
+        "| a | b |\n| --- | --- |\n| 1 | 3 |\n| 2 | 4 |\n\n"
+        "///\n\n"
+        "/// tab | Prose\n\n"
+        '<span class="markdown prose dark:prose-invert contents">'
+        '<span class="paragraph"><strong>bold</strong> and a '
+        '<a href="https://example.com" rel="noopener noreferrer" target="_blank">'
+        "link</a></span></span>\n\n"
+        "///\n\n"
+        "/// tab | Nested\n\n"
+        '<div class="x"><p>inner <em>html</em></p><ul><li>one</li></ul></div>\n\n'
+        "///"
+    )
+
+
+def test_nested_tabs_start_their_own_set():
+    result = _inject_one(_tabs_output("figure_value_nested"))
+    assert result.count("    new: true") == 2
+    assert "/// tab | Inner\n\n/// tab | A\n    new: true\n\n" in result
+    assert result.endswith("</span>\n\n///\n\n///"), "inner set, then outer tab"
+    assert "![png]" not in result, "figures are externalised later, by figures.py"
+    assert '<img src="data:image/png;base64,' in result
+
+
+def test_tab_label_brackets_kept():
+    result = _inject_one(_tabs_output("figure_value_nested"))
+    assert "/// tab | B [x]\n" in result

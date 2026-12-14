@@ -29,7 +29,8 @@
 #   text/html         — raw markup; under MARIMO_NO_JS a table is a plain <table>
 #                       or, for non-DataFrame data, a repr; a plotly figure is
 #                       <marimo-plotly data-figure=...>
-#   text/markdown     — rendered markdown (text/html output from mo.md)
+#   text/markdown     — rendered markdown (text/html output from mo.md); under
+#                       MARIMO_NO_JS also mo.ui.tabs, as escaped <marimo-tabs>
 #   text/plain        — plain text
 #   Unsupported types (vega, jupyter widgets, etc.) produce a placeholder comment.
 
@@ -44,7 +45,7 @@ from html import escape, unescape
 from typing import Any
 from urllib.parse import quote as _url_quote
 
-from bs4 import BeautifulSoup
+from bs4 import BeautifulSoup, Tag
 
 from .models import Cell, ExtractedOutput
 
@@ -241,15 +242,19 @@ def _classify_and_build(
        not HTML. Type ``latex``.
     5. ``text/csv`` → escaped inside ``<pre><code>``. Type ``csv``.
     6. ``text/markdown``, but only when no ``text/html`` accompanies it →
-       passed through as markdown source. Under ``MARIMO_NO_JS=true`` a
+       passed through as markdown source, unless it is an escaped
+       ``<marimo-tabs>``, which is how ``mo.ui.tabs`` arrives (type
+       ``tabs``, whose panes ``split_tabs`` classifies). Under ``MARIMO_NO_JS=true`` a
        ``mo.md()`` cell emits its source here, so taking it ahead of
        ``text/html`` keeps it from being wrapped in ``<pre>``. Type
        ``markdown``.
-    7. ``text/html`` → one of five shapes, decided by inspecting the payload:
+    7. ``text/html`` → one of seven shapes, decided by inspecting the payload:
        a ``<pre>`` wrapper, which marimo uses for a plain value and whose
        content is a Python repr, so the quotes are stripped and the content
        re-escaped (type ``text``); a ``<marimo-plotly>`` figure, rasterised
-       by ``_render_plotly`` (type ``figure``); a bare list or dict repr with
+       by ``_render_plotly`` (type ``figure``); a ``<marimo-tabs>`` (type
+       ``tabs``); a ``<marimo-mime-renderer>``, which is how a tab holds a
+       figure, classified by its own MIME type and data; a bare list or dict repr with
        no markup, which is what ``mo.ui.table`` of non-DataFrame data degrades
        to under ``MARIMO_NO_JS``, escaped inside ``<pre>`` (type ``text``); a
        ``<table>``, labelled ``table`` so ``inject`` can turn it into GFM; or
@@ -353,6 +358,8 @@ def _classify_and_build(
     # a mo.md() call get passed through verbatim; see inject._format_output.
     md_val = data.get("text/markdown")
     if md_val and not data.get("text/html"):
+        if md_val.startswith("&lt;marimo-tabs"):
+            return "tabs", unescape(md_val)
         return "markdown", md_val
 
     html_val = data.get("text/html")
@@ -385,6 +392,15 @@ def _classify_and_build(
             )
         if decoded.startswith("<marimo-plotly"):
             return _render_plotly(html_val)
+        if decoded.startswith("<marimo-tabs"):
+            return "tabs", html_val
+        if decoded.startswith("<marimo-mime-renderer"):
+            elem = BeautifulSoup(html_val, "lxml").find("marimo-mime-renderer")
+            with suppress(json.JSONDecodeError, TypeError, AttributeError):
+                mime = json.loads(str(elem and elem.get("data-mime")))
+                return _classify_and_build(
+                    {mime: json.loads(str(elem and elem.get("data-data")))}
+                )
         if decoded.startswith(("[", "{")) and not _TAG_RE.search(decoded):
             return "text", f"<pre>{escape(decoded)}</pre>"
         if "<table" in decoded:
@@ -421,6 +437,40 @@ def _classify_and_build(
             )
 
     return None
+
+
+def split_tabs(html: str) -> list[tuple[str, tuple[str, str] | None]]:
+    """Split a ``<marimo-tabs>`` element into its labels and panes.
+
+    The labels are ``data-tabs``, a JSON list of HTML strings, and each pane is
+    a child ``<div data-kind="tab">``, classified as a ``text/html`` output by
+    ``_classify_and_build``. A nested ``mo.ui.tabs`` arrives wrapped in a
+    ``<marimo-ui-element>``, which is unwrapped so it classifies as ``tabs``.
+    """
+    tabs = BeautifulSoup(html, "lxml").find("marimo-tabs")
+    if tabs is None:
+        return []
+    try:
+        labels = json.loads(str(tabs.get("data-tabs") or "[]"))
+    except json.JSONDecodeError:
+        return []
+    panes = tabs.find_all("div", attrs={"data-kind": "tab"}, recursive=False)
+    result = []
+    for label, pane in zip(labels, panes, strict=False):
+        children = [
+            c for c in pane.contents if isinstance(c, Tag) or c.get_text().strip()
+        ]
+        if (
+            len(children) == 1
+            and isinstance(children[0], Tag)
+            and children[0].name == "marimo-ui-element"
+        ):
+            pane = children[0]
+        text = BeautifulSoup(label, "lxml").get_text(" ", strip=True)
+        result.append(
+            (text, _classify_and_build({"text/html": pane.decode_contents()}))
+        )
+    return result
 
 
 def extract_outputs(

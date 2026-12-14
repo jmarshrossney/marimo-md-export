@@ -112,6 +112,28 @@ uv run marimo-md-export notebook.py docs/notebook.md
 uv run zensical build
 ```
 
+### Tabs
+
+`mo.ui.tabs` is exported as [`pymdownx.blocks.tab`](https://facelessuser.github.io/pymdown-extensions/extensions/blocks/plugins/tab/) blocks, one per tab, which the site must enable.
+In `zensical.toml`, with `alternate_style` to match `pymdownx.tabbed`:
+
+```toml
+[project.markdown_extensions."pymdownx.blocks.tab"]
+alternate_style = true
+```
+
+In `mkdocs.yml`:
+
+```yaml
+markdown_extensions:
+  - pymdownx.blocks.tab:
+      alternate_style: true
+```
+
+Without it, the page shows the `/// tab | ...` lines as text.
+Each tab's content is exported as the same object would be on its own, so a DataFrame becomes a table and a figure an image, and a `mo.ui.tabs` inside a tab becomes a nested set.
+With `content.tabs.link` in the theme's features, tabs with the same label switch together across the page.
+
 ## Stand-alone notebooks
 
 So far we have assumed the notebook runs in your project's environment, in which its dependencies (`marimo` and others) must be installed.
